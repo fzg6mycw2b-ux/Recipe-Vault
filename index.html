@@ -38,7 +38,7 @@
 
   <!-- Top Navigation -->
   <header class="no-print sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-b border-stone-200/80">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
       <button id="btn-home" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
         <div class="w-9 h-9 rounded-xl bg-orange-700 text-white flex items-center justify-center shadow-sm group-hover:bg-orange-800 transition-colors">
           <i data-lucide="book-open" class="w-5 h-5"></i>
@@ -49,19 +49,19 @@
         </div>
       </button>
 
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        <button id="btn-open-shopping" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <button id="btn-open-shopping" type="button" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
           <i data-lucide="shopping-basket" class="w-4 h-4 text-orange-700"></i>
           <span class="hidden sm:inline">Shopping List</span>
           <span id="shopping-badge" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-orange-700 text-white">0</span>
         </button>
 
-        <button id="btn-open-backup" type="button" title="Export or Import Library" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+        <button id="btn-open-backup" type="button" title="Export or Import Library" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
           <i data-lucide="download" class="w-4 h-4 text-stone-600"></i>
           <span class="hidden md:inline">Backup</span>
         </button>
 
-        <button id="btn-add-recipe" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-orange-700 hover:bg-orange-800 active:scale-[0.99] transition-all shadow-sm whitespace-nowrap">
+        <button id="btn-add-recipe" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-orange-700 hover:bg-orange-800 active:scale-[0.99] transition-all shadow-sm whitespace-nowrap">
           <i data-lucide="camera" class="w-4 h-4"></i>
           <span>Add Recipe</span>
         </button>
@@ -318,31 +318,6 @@
             </div>
           </div>
 
-          <!-- 1. Dish Cover Photo -->
-          <div class="space-y-2">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500">Dish Cover Photo (Optional)</label>
-            <label for="cover-photo-input" id="cover-dropzone" class="block relative border-2 border-dashed border-stone-300 rounded-2xl p-3 text-center bg-stone-50 hover:bg-orange-50/40 hover:border-orange-400 transition-colors cursor-pointer">
-              <input id="cover-photo-input" type="file" accept="image/*" class="sr-only" />
-              <div id="cover-placeholder" class="py-3 space-y-1">
-                <div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center mx-auto">
-                  <i data-lucide="image" class="w-4 h-4"></i>
-                </div>
-                <p class="text-xs font-semibold text-stone-800">Upload dish cover photo</p>
-                <p class="text-[11px] text-stone-500">Shown on your recipe card</p>
-              </div>
-              <img id="cover-preview" src="" referrerpolicy="no-referrer" alt="Dish cover preview" class="hidden w-full max-h-44 object-cover rounded-xl mx-auto" />
-            </label>
-            <div class="flex flex-wrap gap-2">
-              <button id="btn-find-dish-photo" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-800 hover:bg-stone-200 transition-colors">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-700"></i>
-                <span>Auto-Find Dish Photo</span>
-              </button>
-              <button id="btn-remove-cover" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-medium border border-stone-200 text-stone-600 hover:bg-stone-100">
-                Remove
-              </button>
-            </div>
-          </div>
-
           <!-- 2. Recipe Sheet Photos (for OCR Scanning - supports 2-sided sheets) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
@@ -397,6 +372,31 @@
             </div>
           </div>
 
+          </div>
+
+          <!-- 1. Dish Cover Photo -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500">Dish Cover Photo (Optional)</label>
+            <label for="cover-photo-input" id="cover-dropzone" class="block relative border-2 border-dashed border-stone-300 rounded-2xl p-3 text-center bg-stone-50 hover:bg-orange-50/40 hover:border-orange-400 transition-colors cursor-pointer">
+              <input id="cover-photo-input" type="file" accept="image/*" class="sr-only" />
+              <div id="cover-placeholder" class="py-3 space-y-1">
+                <div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center mx-auto">
+                  <i data-lucide="image" class="w-4 h-4"></i>
+                </div>
+                <p class="text-xs font-semibold text-stone-800">Upload dish cover photo</p>
+                <p class="text-[11px] text-stone-500">Shown on your recipe card</p>
+              </div>
+              <img id="cover-preview" src="" referrerpolicy="no-referrer" alt="Dish cover preview" class="hidden w-full max-h-44 object-cover rounded-xl mx-auto" />
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-crop-from-sheet" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-800 hover:bg-stone-200 transition-colors">
+                <i data-lucide="crop" class="w-3.5 h-3.5 text-orange-700"></i>
+                <span>Crop Dish Photo from Sheet</span>
+              </button>
+              <button id="btn-remove-cover" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-medium border border-stone-200 text-stone-600 hover:bg-stone-100">
+                Remove
+              </button>
+            </div>
           </div>
 
           <div id="raw-ocr-box" class="hidden space-y-1.5">
@@ -1230,40 +1230,35 @@
       }
     }
 
-    async function findDishPhotoByTitle(title) {
-      if (!title) return '';
-      const cleaned = title.replace(/\b(best|easy|homemade|classic|quick|simple|the|recipe|ultimate|perfect|authentic)\b/gi, '').replace(/\s{2,}/g, ' ').trim() || title;
-
-      // 1. Wikipedia pageimages API with redirects=1 (fast, CORS-enabled, resolves e.g. Alfredo Sauce -> Fettuccine Alfredo)
-      try {
-        const wpUrl = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' + encodeURIComponent(cleaned) + '&gsrlimit=5&redirects=1&prop=pageimages&pithumbsize=800&format=json&origin=*';
-        const wpRes = await fetchWithTimeout(wpUrl, 6000);
-        if (wpRes.ok) {
-          const wp = await wpRes.json();
-          const pages = wp && wp.query && wp.query.pages ? Object.values(wp.query.pages).sort((a, b) => (a.index || 0) - (b.index || 0)) : [];
-          for (const p of pages) {
-            if (p.thumbnail && p.thumbnail.source && !/\.svg(\?|$)/i.test(p.thumbnail.source)) {
-              return p.thumbnail.source;
-            }
-          }
+    function cropImageFromSheet(dataUrl, box2d) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !Array.isArray(box2d) || box2d.length !== 4) {
+          resolve('');
+          return;
         }
-      } catch (e) {}
-
-      // 2. Wikimedia Commons fallback
-      try {
-        const wmUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=' + encodeURIComponent(cleaned) + '&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*';
-        const wmRes = await fetchWithTimeout(wmUrl, 6000);
-        if (wmRes.ok) {
-          const wm = await wmRes.json();
-          const pages = wm && wm.query && wm.query.pages ? Object.values(wm.query.pages) : [];
-          for (const p of pages) {
-            const u = p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url);
-            if (u && /\.(jpe?g|png|webp)(\?|$)/i.test(u)) return u;
-          }
+        const [rawY1, rawX1, rawY2, rawX2] = box2d.map(n => Math.max(0, Math.min(1000, Number(n) || 0)));
+        if (rawX2 - rawX1 < 80 || rawY2 - rawY1 < 80) {
+          resolve('');
+          return;
         }
-      } catch (e) {}
-
-      return '';
+        const img = new Image();
+        img.onerror = () => resolve('');
+        img.onload = () => {
+          const sx = Math.round((rawX1 / 1000) * img.width);
+          const sy = Math.round((rawY1 / 1000) * img.height);
+          const sw = Math.max(1, Math.round(((rawX2 - rawX1) / 1000) * img.width));
+          const sh = Math.max(1, Math.round(((rawY2 - rawY1) / 1000) * img.height));
+          const maxW = 900;
+          const scale = sw > maxW ? maxW / sw : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(sw * scale);
+          canvas.height = Math.round(sh * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = dataUrl;
+      });
     }
 
     function hasValidRecipe(data) {
@@ -1418,9 +1413,7 @@
           finalImg = data.imageUrl;
         }
 
-        if (!finalImg && data.title) {
-          finalImg = await findDishPhotoByTitle(data.title);
-        }
+
 
         if (finalImg) setCoverPhoto(finalImg);
       }
@@ -1753,15 +1746,9 @@
       const placeholder = document.getElementById('cover-placeholder');
       const removeBtn = document.getElementById('btn-remove-cover');
       if (dataUrl) {
-        preview.onerror = async () => {
+        preview.onerror = () => {
           preview.onerror = null;
-          const title = document.getElementById('field-title').value.trim();
-          const fallbackUrl = title ? await findDishPhotoByTitle(title) : '';
-          if (fallbackUrl && fallbackUrl !== dataUrl) {
-            setCoverPhoto(fallbackUrl);
-          } else {
-            setCoverPhoto('');
-          }
+          setCoverPhoto('');
         };
         preview.src = dataUrl;
         preview.classList.remove('hidden');
@@ -1985,7 +1972,7 @@
     async function runGeminiVisionScan(apiKey) {
       const parts = [
         {
-          text: 'Extract the complete recipe from these recipe sheet image(s) (front and/or back). Return ONLY valid JSON with these exact keys: {"title": string, "category": "Mains"|"Baking"|"Breakfast"|"Sides"|"Desserts"|"Drinks", "servings": number, "prepTime": number, "cookTime": number, "tags": string[], "ingredients": string[], "steps": string[], "notes": string}. Put every ingredient with its exact quantity and unit in ingredients, and every cooking step in order in steps.'
+          text: 'Extract the complete recipe from these recipe sheet image(s) (0-indexed in order). Return ONLY valid JSON with these exact keys: {"title": string, "category": "Mains"|"Baking"|"Breakfast"|"Sides"|"Desserts"|"Drinks", "servings": number, "prepTime": number, "cookTime": number, "tags": string[], "ingredients": string[], "steps": string[], "notes": string, "coverCrop": {"sheetIndex": number, "box_2d": [number, number, number, number]} | null}. Put every ingredient with its exact quantity and unit in ingredients, and every cooking step in order in steps. For coverCrop, find the main finished-dish photograph on the front of the recipe sheet (not small step thumbnails or ingredient icons) and return its 0-based sheetIndex and tight [ymin, xmin, ymax, xmax] bounding box normalized 0-1000 excluding surrounding text boxes, title banners, and ingredient sidebars.'
         }
       ];
       state.uploadedSheetPhotos.forEach((item) => {
@@ -1996,7 +1983,7 @@
         }
       });
 
-      const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-2.5-flash-lite'];
+      const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
       let lastErr = '';
       for (const model of models) {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -2063,6 +2050,19 @@
           if (Array.isArray(data.steps) && data.steps.length) document.getElementById('field-steps').value = data.steps.join('\n');
           if (data.notes) document.getElementById('field-notes').value = data.notes;
 
+          if (!state.uploadedCoverData && data.coverCrop && Array.isArray(data.coverCrop.box_2d)) {
+            const idx = Math.max(0, Math.min(state.uploadedSheetPhotos.length - 1, Number(data.coverCrop.sheetIndex) || 0));
+            const targetSheet = state.uploadedSheetPhotos[idx];
+            if (targetSheet) {
+              statusText.textContent = 'Cropping dish photo from recipe sheet...';
+              pctEl.textContent = '85%';
+              barEl.style.width = '85%';
+              const cropped = await cropImageFromSheet(targetSheet.ocrUrl || targetSheet.storageUrl, data.coverCrop.box_2d);
+              if (cropped) {
+                setCoverPhoto(cropped);
+              }
+            }
+          }
           statusText.textContent = 'AI Vision scan complete! Review fields below.';
           pctEl.textContent = '100%';
           barEl.style.width = '100%';
@@ -2070,8 +2070,11 @@
           return;
         } catch (err) {
           aiErrorNote = (err && err.message) ? err.message : 'Request failed';
-          statusText.textContent = `AI Vision error (${aiErrorNote}) — falling back to browser OCR...`;
-          showToast('AI Vision could not connect — check key or see status.');
+          statusText.textContent = `AI Vision error (${aiErrorNote}). Wait a few seconds and tap Scan Text from Sheet again.`;
+          pctEl.textContent = '0%';
+          barEl.style.width = '0%';
+          showToast('AI Vision error — tap Scan Text from Sheet to retry.');
+          return;
         }
       }
 
@@ -2585,24 +2588,42 @@
         document.getElementById('jina-key-box').classList.add('hidden');
         fetchRecipeFromUrl();
       });
-      document.getElementById('btn-find-dish-photo').addEventListener('click', async () => {
-        const title = document.getElementById('field-title').value.trim();
-        if (!title) {
-          showToast('Enter a recipe title first.');
+      document.getElementById('btn-crop-from-sheet').addEventListener('click', async () => {
+        if (!state.uploadedSheetPhotos || state.uploadedSheetPhotos.length === 0) {
+          showToast('Upload your recipe sheet photo(s) first.');
           return;
         }
-        const btn = document.getElementById('btn-find-dish-photo');
+        let geminiKey = '';
+        try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+        if (!geminiKey) {
+          document.getElementById('gemini-key-box').classList.remove('hidden');
+          showToast('Enable AI Vision Scan first to auto-crop the dish photo.');
+          return;
+        }
+        const btn = document.getElementById('btn-crop-from-sheet');
         btn.disabled = true;
-        btn.textContent = 'Searching for photo...';
-        const url = await findDishPhotoByTitle(title);
-        btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="image" class="w-3.5 h-3.5 text-orange-700"></i><span>Auto-Find Dish Photo from Title</span>';
-        refreshIcons();
-        if (url) {
-          setCoverPhoto(url);
-          showToast('Found dish photo!');
-        } else {
-          showToast('No matching photo found — you can upload one manually.');
+        btn.textContent = 'Cropping dish photo...';
+        try {
+          const data = await runGeminiVisionScan(geminiKey);
+          if (data && data.coverCrop && Array.isArray(data.coverCrop.box_2d)) {
+            const idx = Math.max(0, Math.min(state.uploadedSheetPhotos.length - 1, Number(data.coverCrop.sheetIndex) || 0));
+            const targetSheet = state.uploadedSheetPhotos[idx];
+            const cropped = targetSheet ? await cropImageFromSheet(targetSheet.ocrUrl || targetSheet.storageUrl, data.coverCrop.box_2d) : '';
+            if (cropped) {
+              setCoverPhoto(cropped);
+              showToast('Cropped dish photo from recipe sheet!');
+            } else {
+              showToast('Could not detect a dish photo on the sheet.');
+            }
+          } else {
+            showToast('Could not detect a dish photo on the sheet.');
+          }
+        } catch (err) {
+          showToast('AI Vision error — try again in a few seconds.');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = '<i data-lucide="crop" class="w-3.5 h-3.5 text-orange-700"></i><span>Crop Dish Photo from Sheet</span>';
+          refreshIcons();
         }
       });
       document.getElementById('btn-reparse-ocr').addEventListener('click', () => {
