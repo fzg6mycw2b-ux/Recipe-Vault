@@ -1851,23 +1851,44 @@
         }
       ];
 
-      let result = null;
-      await new Promise((resolve) => {
-        let pending = attempts.length;
-        let done = false;
-        attempts.forEach((fn) => {
-          Promise.resolve().then(fn).then((val) => {
-            if (!done && val) {
-              done = true;
-              result = val;
-              resolve();
-            }
-          }).catch(() => {}).finally(() => {
-            pending--;
-            if (!done && pending === 0) resolve();
+      async function runFirstSuccess(fns) {
+        let found = null;
+        await new Promise((resolve) => {
+          let pending = fns.length;
+          let done = false;
+          fns.forEach((fn) => {
+            Promise.resolve().then(fn).then((val) => {
+              if (!done && val) {
+                done = true;
+                found = val;
+                resolve();
+              }
+            }).catch(() => {}).finally(() => {
+              pending--;
+              if (!done && pending === 0) resolve();
+            });
           });
         });
-      });
+        return found;
+      }
+
+      let result = await runFirstSuccess(attempts);
+      if (!result) {
+        statusEl.textContent = 'First pass was blocked — retrying automatically...';
+        await new Promise(r => setTimeout(r, 2000));
+        diag.length = 0;
+        const retryAttempts = [
+          attempts[1],
+          () => tryHtmlSource('Relay2', async () => {
+            const r = await fetchWithTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(rawUrl), 25000);
+            if (!r.ok) throw new Error(r.status);
+            return await r.text();
+          }),
+          attempts[3],
+          attempts[4]
+        ];
+        result = await runFirstSuccess(retryAttempts);
+      }
 
       btn.disabled = false;
       btn.textContent = 'Fetch';
