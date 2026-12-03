@@ -1786,18 +1786,18 @@
           return await r.text();
         }),
         () => tryHtmlSource('Relay1', async () => {
-          const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rawUrl), 12000);
+          const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(rawUrl), 25000);
           if (!r.ok) throw new Error(r.status);
           return await r.text();
         }),
         () => tryHtmlSource('Relay2', async () => {
-          const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(rawUrl), 12000);
+          const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(rawUrl), 25000);
           if (!r.ok) throw new Error(r.status);
           const payload = await r.json();
           return (payload && payload.contents) || '';
         }),
         () => tryHtmlSource('Relay3', async () => {
-          const r = await fetchWithTimeout('https://proxy.cors.sh/' + rawUrl, 12000);
+          const r = await fetchWithTimeout('https://corsproxy.io/?url=' + encodeURIComponent(rawUrl), 25000);
           if (!r.ok) throw new Error(r.status);
           return await r.text();
         }),
@@ -1852,13 +1852,22 @@
       ];
 
       let result = null;
-      const results = await Promise.allSettled(attempts.map(fn => fn()));
-      for (const res of results) {
-        if (res.status === 'fulfilled' && res.value) {
-          result = res.value;
-          break;
-        }
-      }
+      await new Promise((resolve) => {
+        let pending = attempts.length;
+        let done = false;
+        attempts.forEach((fn) => {
+          Promise.resolve().then(fn).then((val) => {
+            if (!done && val) {
+              done = true;
+              result = val;
+              resolve();
+            }
+          }).catch(() => {}).finally(() => {
+            pending--;
+            if (!done && pending === 0) resolve();
+          });
+        });
+      });
 
       btn.disabled = false;
       btn.textContent = 'Fetch';
