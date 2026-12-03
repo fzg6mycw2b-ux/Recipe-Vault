@@ -61,7 +61,7 @@
           <span class="hidden md:inline">Backup</span>
         </button>
 
-        <button id="btn-add-recipe" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-orange-700 hover:bg-orange-800 active:scale-[0.99] transition-all shadow-sm">
+        <button id="btn-add-recipe" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-orange-700 hover:bg-orange-800 active:scale-[0.99] transition-all shadow-sm whitespace-nowrap">
           <i data-lucide="camera" class="w-4 h-4"></i>
           <span>Add Recipe</span>
         </button>
@@ -290,8 +290,8 @@
   </main>
 
   <!-- ADD / EDIT RECIPE MODAL (With Photo Upload & OCR) -->
-  <div id="modal-recipe-form" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
+  <div id="modal-recipe-form" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden my-auto min-h-0">
       <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
         <h2 id="form-modal-title" class="text-lg font-bold text-stone-900">Add Recipe from Sheet Photo</h2>
         <button id="btn-close-form" type="button" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-200/70 hover:text-stone-800">
@@ -299,7 +299,7 @@
         </button>
       </div>
 
-      <form id="recipe-form" class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <form id="recipe-form" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left: Webpage Import + Photo Upload & OCR -->
         <div class="lg:col-span-5 space-y-4">
           <div class="rounded-2xl border border-stone-200 bg-stone-50/80 p-3.5 space-y-2.5">
@@ -343,29 +343,48 @@
             </div>
           </div>
 
-          <!-- 2. Recipe Sheet Photo (for OCR Scanning) -->
+          <!-- 2. Recipe Sheet Photos (for OCR Scanning - supports 2-sided sheets) -->
           <div class="space-y-2">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500">Recipe Sheet Photo (For Scanning)</label>
+            <div class="flex items-center justify-between gap-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500">Recipe Sheet Photos (1 or 2 Sides)</label>
+              <span id="sheet-count-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">0 sheets</span>
+            </div>
             <label for="photo-input" id="dropzone" class="block relative border-2 border-dashed border-stone-300 rounded-2xl p-3 text-center bg-stone-50 hover:bg-orange-50/40 hover:border-orange-400 transition-colors cursor-pointer">
-              <input id="photo-input" type="file" accept="image/*" class="sr-only" />
+              <input id="photo-input" type="file" accept="image/*" multiple class="sr-only" />
               <div id="dropzone-placeholder" class="py-3 space-y-1">
                 <div class="w-9 h-9 rounded-xl bg-stone-200 text-stone-700 flex items-center justify-center mx-auto">
                   <i data-lucide="file-text" class="w-4 h-4"></i>
                 </div>
-                <p class="text-xs font-semibold text-stone-800">Upload paper/handwritten recipe sheet</p>
-                <p class="text-[11px] text-stone-500">Scan ingredients &amp; steps with OCR</p>
+                <p class="text-xs font-semibold text-stone-800">Upload 1 or 2 recipe sheet photos</p>
+                <p class="text-[11px] text-stone-500">Select front &amp; back together, or add a second side</p>
               </div>
-              <img id="photo-preview" src="" alt="Recipe sheet preview" class="hidden w-full max-h-48 object-contain rounded-xl mx-auto" />
+              <div id="photo-preview" class="hidden grid grid-cols-2 gap-2.5 text-left"></div>
             </label>
 
-            <div id="photo-actions" class="hidden flex flex-wrap gap-2">
-              <button id="btn-run-ocr" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-orange-700 text-white hover:bg-orange-800 transition-colors">
-                <i data-lucide="scan-text" class="w-4 h-4"></i>
-                <span>Scan Text from Sheet</span>
-              </button>
-              <button id="btn-remove-photo" type="button" class="px-3 py-2 rounded-xl text-xs font-medium border border-stone-200 text-stone-600 hover:bg-stone-100">
-                Remove
-              </button>
+            <div id="photo-actions" class="hidden space-y-2">
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-run-ocr" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-orange-700 text-white hover:bg-orange-800 transition-colors">
+                  <i data-lucide="scan-text" class="w-4 h-4"></i>
+                  <span>Scan Text from Sheet</span>
+                </button>
+                <button id="btn-add-more-photo" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold border border-orange-200 bg-orange-50 text-orange-800 hover:bg-orange-100 transition-colors">
+                  + Add Side
+                </button>
+                <button id="btn-remove-photo" type="button" class="px-3 py-2 rounded-xl text-xs font-medium border border-stone-200 text-stone-600 hover:bg-stone-100">
+                  Clear
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-1">
+                <span id="ai-scan-status-label" class="text-[11px] text-stone-500">Using basic browser OCR (works best on plain text)</span>
+                <button id="btn-toggle-gemini-key" type="button" class="text-[11px] font-semibold text-orange-700 hover:underline whitespace-nowrap">Enable AI Vision Scan</button>
+              </div>
+              <div id="gemini-key-box" class="hidden rounded-xl border border-orange-200 bg-orange-50/70 p-2.5 space-y-1.5">
+                <label for="field-gemini-key" class="block text-[11px] font-medium text-stone-700">Free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-orange-700 underline">Google AI Studio Key</a> for near-100% accuracy on glossy/2-sided recipe cards:</label>
+                <div class="flex gap-1.5">
+                  <input id="field-gemini-key" type="password" placeholder="AIza..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-orange-600/20" />
+                  <button id="btn-save-gemini-key" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-700 text-white hover:bg-orange-800 whitespace-nowrap">Save &amp; Scan</button>
+                </div>
+              </div>
             </div>
 
           <div id="ocr-status" class="hidden rounded-xl bg-stone-100 p-3 space-y-1.5">
@@ -522,11 +541,12 @@
   </div>
 
   <!-- IMAGE LIGHTBOX -->
-  <div id="modal-lightbox" class="hidden fixed inset-0 z-50 bg-stone-950/90 flex items-center justify-center p-4">
+  <div id="modal-lightbox" class="hidden fixed inset-0 z-50 bg-stone-950/90 flex flex-col items-center justify-center p-4 gap-3">
     <button id="btn-close-lightbox" type="button" class="absolute top-4 right-4 p-2 rounded-full bg-white/15 text-white hover:bg-white/25">
       <i data-lucide="x" class="w-6 h-6"></i>
     </button>
-    <img id="lightbox-img" src="" referrerpolicy="no-referrer" alt="Full recipe sheet" class="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl" />
+    <div id="lightbox-tabs" class="hidden flex items-center gap-2 bg-white/10 backdrop-blur px-2 py-1.5 rounded-full"></div>
+    <img id="lightbox-img" src="" referrerpolicy="no-referrer" alt="Full recipe sheet" class="max-w-full max-h-[82vh] object-contain rounded-xl shadow-2xl" />
   </div>
 
   <!-- FLOATING KITCHEN TIMER WIDGET -->
@@ -653,6 +673,7 @@
     const STORAGE_KEY = 'recipe_vault_v1_recipes';
     const SHOPPING_KEY = 'recipe_vault_v1_shopping';
     const JINA_KEY_STORAGE = 'recipe_vault_v1_jina_key';
+    const GEMINI_KEY_STORAGE = 'recipe_vault_v1_gemini_key';
     const CATEGORIES = ['All', 'Mains', 'Baking', 'Breakfast', 'Sides', 'Desserts', 'Drinks', 'Favorites'];
 
     // ---------- STATE ----------
@@ -671,6 +692,9 @@
       editingId: null,
       uploadedCoverData: '',
       uploadedPhotoData: '',
+      uploadedSheetPhotos: [],
+      lightboxImages: [],
+      lightboxIndex: 0,
       importedSourceUrl: '',
       wakeLock: null,
       timerSecondsLeft: 0,
@@ -912,12 +936,68 @@
 
     function isUiNoiseLine(l) {
       if (!l) return true;
+      if (/^===\s*Sheet\s*\d+\s*===$/i.test(l)) return true;
       if (/^(?:URL Source|Markdown Content|Published Time|Warning):/i.test(l)) return true;
       if (/\bfrom\s+\d+\s+votes\b/i.test(l)) return true;
       if (/^(?:\d+%){2,}$/.test(l.replace(/\s+/g, ''))) return true;
       if (/^(?:\d+x\s*){2,}$/i.test(l)) return true;
       if (/^(?:print|pin|share|save|jump to recipe|rate this recipe|cook mode|prevent your screen|us customary|metric|toggle|subscribe|advertisement)/i.test(l)) return true;
+      // Drop pure OCR symbol/garbage lines with too few letters
+      const letters = (l.match(/[a-zA-Z]/g) || []).length;
+      if (l.length >= 4 && letters < 2) return true;
+      if (isGibberishOcrLine(l)) return true;
       return false;
+    }
+
+    function isGibberishOcrLine(l) {
+      const s = l.trim();
+      if (!s) return true;
+      // High ratio of non-alphanumeric punctuation/brackets/pipes
+      const weirdChars = (s.match(/[|\[\]{}<>=~^_`@#$%*]/g) || []).length;
+      if (weirdChars >= 2) return true;
+      const words = s.split(/\s+/).filter(Boolean);
+      if (words.length >= 3) {
+        const shortOrWeird = words.filter(w => {
+          const clean = w.replace(/[^a-zA-Z]/g, '');
+          if (clean.length <= 2 && !/^(in|on|to|of|or|at|by|up|as|is|it|if|no|so|do|go|oz|lb|g|ml|l|qt|pt)$/i.test(clean)) return true;
+          if (clean.length >= 3 && !/[aeiouy]/i.test(clean)) return true;
+          return false;
+        }).length;
+        if (shortOrWeird / words.length >= 0.55) return true;
+      }
+      // Single isolated 1-2 letter fragments mixed with numbers like "4 / Fe [A < AN 4 Ay 3 aes"
+      if (/\b[a-zA-Z]\s+[a-zA-Z]\s+[a-zA-Z]\b/.test(s)) return true;
+      return false;
+    }
+
+    function looksLikeInstructionLine(l) {
+      const s = l.trim();
+      if (/\b(?:tip|note)\s*[:.]/i.test(s)) return true;
+      if (/\b(?:minutes?|mins?|hours?|hrs?|seconds?|secs?|degrees?|°[fc])\b/i.test(s)) return true;
+      if (/\b(?:preheat|heat|cook|bake|roast|boil|simmer|saute|sauté|fry|sear|whisk|stir|toss|mix|fold|combine|chop|dice|slice|mince|drain|rinse|season|serve|garnish|transfer|remove|place|arrange|spread|pour|drizzle|finish|pat\s+dry|set\s+aside|meanwhile|until\s+(?:golden|tender|done|cooked|bubbly))\b/i.test(s)) {
+        // Only treat as step if it's a phrase/sentence, not e.g. "1 cup chopped onion" or "2 tbsp olive oil"
+        const hasIngUnit = /^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[⅛¼⅓⅜½⅝⅔¾⅞])\s*(?:cups?|tbsps?|tablespoons?|tsps?|teaspoons?|oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|l|cloves?|cans?|sprigs?|bunches?|pinch(?:es)?|packets?)\b/i.test(s);
+        if (!hasIngUnit) return true;
+      }
+      if (/^(?:step\s*\d+|\d+[\.)]\s+[A-Z])/i.test(s)) return true;
+      if (s.includes('. ') && s.length > 35) return true;
+      return false;
+    }
+
+    function looksLikeIngredientLine(l) {
+      const s = l.trim();
+      if (!s || s.length > 100) return false;
+      if (isGibberishOcrLine(s) || looksLikeInstructionLine(s)) return false;
+      // Quantity + unit or quantity + short food noun (e.g. "2 large eggs", "1/2 cup milk")
+      const startsWithQty = /^(\d+\s+\d+\/\d+|\d+\s*[⅛¼⅓⅜½⅝⅔¾⅞]|\d+\/\d+|\d+(?:\.\d+)?|[⅛¼⅓⅜½⅝⅔¾⅞])\b/.test(s);
+      if (!startsWithQty) return false;
+      // Reject numbered step headers like "5 TOSS PASTA 6 FINISH & SERVE" or "15 :20 minutes"
+      if (/^\d+\s*[:\-–]\s*\d+/.test(s)) return false;
+      const upperWords = (s.match(/\b[A-Z]{2,}\b/g) || []).length;
+      if (upperWords >= 2) return false;
+      // Must contain at least one real lowercase/titlecase word >= 3 letters with a vowel
+      if (!/\b[A-Za-z][a-z]{2,}\b/.test(s)) return false;
+      return true;
     }
 
     function parseOcrRecipeText(rawText) {
@@ -942,14 +1022,26 @@
           title = raw.trim().replace(/^Title:\s*/i, '').replace(/\s*[|\-–—]\s*[^|\-–—]+$/, '').trim();
           continue;
         }
-        const cleaned = cleanMarkdownLine(raw);
+        const cleaned = cleanMarkdownLine(raw).replace(/[|~]{2,}/g, ' ').replace(/\s{2,}/g, ' ').trim();
         if (cleaned && !isUiNoiseLine(cleaned)) {
           lines.push(cleaned);
         }
       }
 
       if (!lines.length && !title) return {};
-      if (!title) title = lines[0].replace(/^recipe[:\-]\s*/i, '');
+      if (!title) {
+        const candidate = lines.find(l => {
+          const s = l.replace(/^recipe[:\-]\s*/i, '').trim();
+          if (s.length < 4 || s.length > 65) return false;
+          if (!/^[A-Z]/.test(s)) return false;
+          if (/[\[\]{}<>|]/.test(s)) return false;
+          if (looksLikeInstructionLine(s) || looksLikeIngredientLine(s)) return false;
+          const words = s.split(/\s+/);
+          if (words.length < 2 || words.length > 10) return false;
+          return true;
+        });
+        if (candidate) title = candidate.replace(/^recipe[:\-]\s*/i, '').trim();
+      }
 
       let servings = 4;
       let prep = 15;
@@ -965,7 +1057,7 @@
       const cookMatch = full.match(/(?:cook|bake)(?:\s*time)?\s*[:\-]?\s*(\d+)\s*(?:min|m)/i);
       if (cookMatch) cook = parseInt(cookMatch[1], 10);
 
-      const hasExplicitIngHeading = lines.some(l => /^ingredients\b[:\s]*$/i.test(l) || /^ingredients\b/i.test(l));
+      const hasExplicitIngHeading = lines.some(l => /^ingredients\b[:\s]*$/i.test(l) || /^ingredients\s*\(/i.test(l));
       const ingredients = [];
       const steps = [];
       let mode = hasExplicitIngHeading ? 'skip' : 'auto';
@@ -982,16 +1074,21 @@
         if (mode === 'skip' || mode === 'done') continue;
 
         if (mode === 'ing') {
-          if (l.length > 1 && l.length < 180) ingredients.push(l);
+          if (looksLikeInstructionLine(l)) {
+            mode = 'step';
+            const cleanStep = l.replace(/^(?:step\s*)?\d+[\.)]\s*/i, '');
+            if (cleanStep.length > 4) steps.push(cleanStep);
+          } else if (l.length > 1 && l.length < 140) {
+            ingredients.push(l);
+          }
         } else if (mode === 'step') {
-          const cleanStep = l.replace(/^\d+[\.)]\s*/, '');
+          const cleanStep = l.replace(/^(?:step\s*)?\d+[\.)]\s*/i, '');
           if (cleanStep.length > 4) steps.push(cleanStep);
         } else {
-          const looksLikeIngredient = /^(\d+|[⅛¼⅓⅜½⅝⅔¾⅞])/.test(l) && l.length < 90;
-          if (looksLikeIngredient) {
+          if (looksLikeIngredientLine(l)) {
             ingredients.push(l);
-          } else if (l.length > 20) {
-            steps.push(l.replace(/^\d+[\.)]\s*/, ''));
+          } else if (looksLikeInstructionLine(l) || l.length > 22) {
+            steps.push(l.replace(/^(?:step\s*)?\d+[\.)]\s*/i, ''));
           }
         }
       }
@@ -1474,7 +1571,8 @@
       const fallback = document.getElementById('detail-image-fallback');
       const zoomBtn = document.getElementById('btn-zoom-image');
       const sheetBtn = document.getElementById('btn-view-sheet');
-      const displayImg = r.image || r.sheetImage || '';
+      const sheetList = getRecipeSheetImages(r);
+      const displayImg = r.image || sheetList[0] || '';
       if (displayImg) {
         img.src = displayImg;
         img.alt = r.title;
@@ -1486,7 +1584,11 @@
         fallback.classList.remove('hidden');
         zoomBtn.classList.add('hidden');
       }
-      sheetBtn.classList.toggle('hidden', !r.sheetImage);
+      sheetBtn.classList.toggle('hidden', sheetList.length === 0);
+      const sheetSpan = sheetBtn.querySelector('span');
+      if (sheetSpan) {
+        sheetSpan.textContent = sheetList.length > 1 ? `View Sheets (${sheetList.length})` : 'View Recipe Sheet';
+      }
 
       document.getElementById('detail-category').textContent = r.category;
       document.getElementById('detail-ocr-badge').classList.toggle('hidden', !r.hasScannedSheet);
@@ -1629,7 +1731,7 @@
         document.getElementById('field-import-url').value = r.sourceUrl || '';
         state.importedSourceUrl = r.sourceUrl || '';
         setCoverPhoto(r.image || '');
-        setFormPhoto(r.sheetImage || '');
+        setFormPhotos(getRecipeSheetImages(r).map(d => ({ storageUrl: d, ocrUrl: d })));
       } else {
         titleEl.textContent = 'Add Recipe from Sheet Photo';
         document.getElementById('recipe-form').reset();
@@ -1637,9 +1739,10 @@
         document.getElementById('field-prep').value = 15;
         document.getElementById('field-cook').value = 25;
         setCoverPhoto('');
-        setFormPhoto('');
+        setFormPhotos([]);
       }
 
+      updateAiScanStatusUi();
       modal.classList.remove('hidden');
       refreshIcons();
     }
@@ -1672,56 +1775,260 @@
       }
     }
 
-    function setFormPhoto(dataUrl) {
-      state.uploadedPhotoData = dataUrl;
-      const preview = document.getElementById('photo-preview');
+    function getRecipeSheetImages(r) {
+      if (!r) return [];
+      if (Array.isArray(r.sheetImages) && r.sheetImages.length > 0) return r.sheetImages.filter(Boolean);
+      return r.sheetImage ? [r.sheetImage] : [];
+    }
+
+    function setFormPhotos(items) {
+      state.uploadedSheetPhotos = Array.isArray(items) ? items.slice(0, 4) : [];
+      state.uploadedPhotoData = state.uploadedSheetPhotos[0] ? state.uploadedSheetPhotos[0].storageUrl : '';
+
+      const grid = document.getElementById('photo-preview');
       const placeholder = document.getElementById('dropzone-placeholder');
       const actions = document.getElementById('photo-actions');
+      const badge = document.getElementById('sheet-count-badge');
+      const addMoreBtn = document.getElementById('btn-add-more-photo');
 
-      if (dataUrl) {
-        preview.src = dataUrl;
-        preview.classList.remove('hidden');
+      grid.innerHTML = '';
+
+      if (state.uploadedSheetPhotos.length > 0) {
+        grid.className = state.uploadedSheetPhotos.length === 1
+          ? 'grid grid-cols-1 gap-2.5 text-left'
+          : 'grid grid-cols-2 gap-2.5 text-left';
         placeholder.classList.add('hidden');
         actions.classList.remove('hidden');
+        badge.textContent = `${state.uploadedSheetPhotos.length} ${state.uploadedSheetPhotos.length === 1 ? 'sheet' : 'sheets'}`;
+        badge.classList.remove('hidden');
+        addMoreBtn.classList.toggle('hidden', state.uploadedSheetPhotos.length >= 4);
+
+        state.uploadedSheetPhotos.forEach((item, idx) => {
+          const card = document.createElement('div');
+          card.className = 'relative rounded-xl border border-stone-200 bg-white overflow-hidden p-1.5';
+          const sideLabel = idx === 0 ? 'Side 1 (Front)' : (idx === 1 ? 'Side 2 (Back)' : `Sheet ${idx + 1}`);
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1 mb-1 px-0.5">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">${sideLabel}</span>
+              <button type="button" data-remove-sheet="${idx}" class="w-5 h-5 rounded-md bg-stone-100 hover:bg-red-100 text-stone-600 hover:text-red-700 flex items-center justify-center text-xs font-bold" aria-label="Remove ${sideLabel}">×</button>
+            </div>
+            <img src="${item.storageUrl}" alt="${sideLabel}" class="w-full h-32 object-contain rounded-lg bg-stone-50" />
+          `;
+          card.querySelector('[data-remove-sheet]').addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const next = state.uploadedSheetPhotos.filter((_, i) => i !== idx);
+            setFormPhotos(next);
+          });
+          grid.appendChild(card);
+        });
       } else {
-        preview.src = '';
-        preview.classList.add('hidden');
+        grid.className = 'hidden';
         placeholder.classList.remove('hidden');
         actions.classList.add('hidden');
+        badge.classList.add('hidden');
       }
     }
 
-    function handleImageFile(file, target = 'sheet') {
-      if (!file || !file.type.startsWith('image/')) {
+    function processImageFileToItem(file, maxWStorage = 900, maxWOcr = 1800) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('invalid'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('img'));
+          img.onload = () => {
+            const makeScaled = (maxW, quality) => {
+              const scale = img.width > maxW ? maxW / img.width : 1;
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              return canvas.toDataURL('image/jpeg', quality);
+            };
+            resolve({
+              storageUrl: makeScaled(maxWStorage, 0.8),
+              ocrUrl: makeScaled(maxWOcr, 0.92)
+            });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleImageFiles(fileList, target = 'sheet') {
+      const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+      if (files.length === 0) {
         showToast('Please select a valid image file.');
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
+
+      if (target === 'cover') {
+        try {
+          const item = await processImageFileToItem(files[0], 900, 900);
+          setCoverPhoto(item.storageUrl);
+        } catch (e) {
+          showToast('Could not load cover photo.');
+        }
+        return;
+      }
+
+      const remainingSlots = Math.max(0, 4 - state.uploadedSheetPhotos.length);
+      const toProcess = files.slice(0, remainingSlots || 2);
+      const results = [];
+      for (const f of toProcess) {
+        try {
+          results.push(await processImageFileToItem(f, 900, 1800));
+        } catch (e) {}
+      }
+      if (results.length > 0) {
+        if (state.uploadedSheetPhotos.length === 0) {
+          setFormPhotos(results);
+        } else {
+          setFormPhotos([...state.uploadedSheetPhotos, ...results]);
+        }
+        if (files.length > results.length) {
+          showToast('Added up to 4 sheet photos.');
+        }
+      } else {
+        showToast('Could not load selected image(s).');
+      }
+    }
+
+    function updateAiScanStatusUi() {
+      let hasKey = false;
+      try { hasKey = !!(localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+      const label = document.getElementById('ai-scan-status-label');
+      const toggleBtn = document.getElementById('btn-toggle-gemini-key');
+      if (label) {
+        label.textContent = hasKey
+          ? 'AI Vision Scan active (reads glossy & 2-sided cards)'
+          : 'Using basic browser OCR (best for plain text)';
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = hasKey ? 'AI Key Settings' : 'Enable AI Vision Scan';
+      }
+    }
+
+    // Gentle grayscale + mild contrast stretch for Tesseract fallback
+    function preprocessImageForOcr(dataUrl) {
+      return new Promise((resolve) => {
         const img = new Image();
+        img.onerror = () => resolve(dataUrl);
         img.onload = () => {
-          const maxW = 900;
-          const scale = img.width > maxW ? maxW / img.width : 1;
+          const targetMinW = 1400;
+          const targetMaxW = 2000;
+          let scale = 1;
+          if (img.width < targetMinW) scale = Math.min(2, targetMinW / img.width);
+          else if (img.width > targetMaxW) scale = targetMaxW / img.width;
+
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
           const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
+          canvas.width = w;
+          canvas.height = h;
           const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL('image/jpeg', 0.8);
-          if (target === 'cover') setCoverPhoto(compressed);
-          else setFormPhoto(compressed);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          const hist = new Uint32Array(256);
+          const gray = new Uint8Array(w * h);
+          for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+            const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+            gray[p] = g;
+            hist[g]++;
+          }
+          const total = w * h;
+          let acc = 0, minG = 0, maxG = 255;
+          for (let i = 0; i < 256; i++) {
+            acc += hist[i];
+            if (acc >= total * 0.03) { minG = i; break; }
+          }
+          acc = 0;
+          for (let i = 255; i >= 0; i--) {
+            acc += hist[i];
+            if (acc >= total * 0.03) { maxG = i; break; }
+          }
+          const span = Math.max(30, maxG - minG);
+          for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+            let v = ((gray[p] - minG) * 255) / span;
+            v = v < 0 ? 0 : (v > 255 ? 255 : v);
+            d[i] = d[i + 1] = d[i + 2] = Math.round(v);
+          }
+          // Mild unsharp mask on grayscale to crisp up small printed recipe text
+          const src = new Uint8Array(w * h);
+          for (let i = 0, p = 0; i < d.length; i += 4, p++) src[p] = d[i];
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const p = y * w + x;
+              const blur = (src[p - w] + src[p + w] + src[p - 1] + src[p + 1] + src[p] * 2) / 6;
+              let sharp = src[p] + 0.55 * (src[p] - blur);
+              sharp = sharp < 0 ? 0 : (sharp > 255 ? 255 : Math.round(sharp));
+              const idx = p * 4;
+              d[idx] = d[idx + 1] = d[idx + 2] = sharp;
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
         };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+        img.src = dataUrl;
+      });
+    }
+
+    async function runGeminiVisionScan(apiKey) {
+      const parts = [
+        {
+          text: 'Extract the complete recipe from these recipe sheet image(s) (front and/or back). Return ONLY valid JSON with these exact keys: {"title": string, "category": "Mains"|"Baking"|"Breakfast"|"Sides"|"Desserts"|"Drinks", "servings": number, "prepTime": number, "cookTime": number, "tags": string[], "ingredients": string[], "steps": string[], "notes": string}. Put every ingredient with its exact quantity and unit in ingredients, and every cooking step in order in steps.'
+        }
+      ];
+      state.uploadedSheetPhotos.forEach((item) => {
+        const url = item.ocrUrl || item.storageUrl || '';
+        const m = url.match(/^data:([^;]+);base64,(.+)$/);
+        if (m) {
+          parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+        }
+      });
+
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-2.5-flash-lite'];
+      let lastErr = '';
+      for (const model of models) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          lastErr = `${model}: HTTP ${res.status} ${errText.slice(0, 100)}`;
+          // Retry next model on 404/400 model-availability errors; stop immediately on 401/403 bad key
+          if (res.status === 401 || res.status === 403) throw new Error(lastErr);
+          continue;
+        }
+        const payload = await res.json();
+        const rawJson = payload && payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts && payload.candidates[0].content.parts[0] && payload.candidates[0].content.parts[0].text;
+        if (!rawJson) {
+          lastErr = `${model}: Empty AI response`;
+          continue;
+        }
+        const cleaned = rawJson.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+        return JSON.parse(cleaned);
+      }
+      throw new Error(lastErr || 'No Gemini model responded');
     }
 
     async function runOcrOnPhoto() {
-      if (!state.uploadedPhotoData) return;
-      if (typeof Tesseract === 'undefined') {
-        showToast('OCR engine unavailable offline — type or paste recipe details on the right.');
-        return;
-      }
+      if (!state.uploadedSheetPhotos || state.uploadedSheetPhotos.length === 0) return;
 
       const statusBox = document.getElementById('ocr-status');
       const statusText = document.getElementById('ocr-status-text');
@@ -1729,33 +2036,132 @@
       const barEl = document.getElementById('ocr-progress-bar');
 
       statusBox.classList.remove('hidden');
+      pctEl.textContent = '15%';
+      barEl.style.width = '15%';
+
+      let geminiKey = '';
+      try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+
+      let aiErrorNote = '';
+      // 1. If user saved a Google AI Studio key, use Gemini Vision for near-100% accuracy on glossy/2-sided cards
+      if (geminiKey) {
+        try {
+          statusText.textContent = `AI Vision scanning ${state.uploadedSheetPhotos.length} sheet(s)...`;
+          pctEl.textContent = '50%';
+          barEl.style.width = '50%';
+          const data = await runGeminiVisionScan(geminiKey);
+
+          if (data.title) document.getElementById('field-title').value = data.title;
+          if (data.category && ['Mains', 'Baking', 'Breakfast', 'Sides', 'Desserts', 'Drinks'].includes(data.category)) {
+            document.getElementById('field-category').value = data.category;
+          }
+          if (data.servings) document.getElementById('field-servings').value = Math.max(1, Number(data.servings) || 4);
+          if (data.prepTime !== undefined) document.getElementById('field-prep').value = Math.max(0, Number(data.prepTime) || 0);
+          if (data.cookTime !== undefined) document.getElementById('field-cook').value = Math.max(0, Number(data.cookTime) || 0);
+          if (Array.isArray(data.tags) && data.tags.length) document.getElementById('field-tags').value = data.tags.join(', ');
+          if (Array.isArray(data.ingredients) && data.ingredients.length) document.getElementById('field-ingredients').value = data.ingredients.join('\n');
+          if (Array.isArray(data.steps) && data.steps.length) document.getElementById('field-steps').value = data.steps.join('\n');
+          if (data.notes) document.getElementById('field-notes').value = data.notes;
+
+          statusText.textContent = 'AI Vision scan complete! Review fields below.';
+          pctEl.textContent = '100%';
+          barEl.style.width = '100%';
+          showToast('Scanned recipe with AI Vision!');
+          return;
+        } catch (err) {
+          aiErrorNote = (err && err.message) ? err.message : 'Request failed';
+          statusText.textContent = `AI Vision error (${aiErrorNote}) — falling back to browser OCR...`;
+          showToast('AI Vision could not connect — check key or see status.');
+        }
+      }
+
+      // 2. Fallback: Local Tesseract.js OCR with confidence filtering
+      if (typeof Tesseract === 'undefined') {
+        showToast('OCR engine unavailable offline — type or paste recipe details on the right.');
+        return;
+      }
+
       statusText.textContent = 'Loading OCR scanner...';
       pctEl.textContent = '0%';
       barEl.style.width = '0%';
+
+      const totalSheets = state.uploadedSheetPhotos.length;
+      let currentIdx = 0;
 
       try {
         const worker = await Tesseract.createWorker('eng', 1, {
           logger: (m) => {
             if (m.status === 'recognizing text') {
-              const pct = Math.round((m.progress || 0) * 100);
-              statusText.textContent = 'Reading recipe sheet...';
-              pctEl.textContent = `${pct}%`;
-              barEl.style.width = `${pct}%`;
+              const sheetProg = m.progress || 0;
+              const overall = Math.round(((currentIdx + sheetProg) / totalSheets) * 100);
+              statusText.textContent = totalSheets > 1
+                ? `Reading sheet ${currentIdx + 1} of ${totalSheets}...`
+                : 'Reading recipe sheet...';
+              pctEl.textContent = `${overall}%`;
+              barEl.style.width = `${overall}%`;
             }
           }
         });
-        const { data: { text } } = await worker.recognize(state.uploadedPhotoData);
+
+        const allTexts = [];
+        let confidentLinesTotal = 0;
+        for (let i = 0; i < totalSheets; i++) {
+          currentIdx = i;
+          statusText.textContent = totalSheets > 1
+            ? `Enhancing & scanning sheet ${i + 1} of ${totalSheets}...`
+            : 'Enhancing & scanning recipe sheet...';
+          const sourceUrl = state.uploadedSheetPhotos[i].ocrUrl || state.uploadedSheetPhotos[i].storageUrl;
+          const prepped = await preprocessImageForOcr(sourceUrl);
+          const result = await worker.recognize(prepped);
+          const data = (result && result.data) || {};
+          // Extract lines block-by-block so multi-column cards don't interleave across columns
+          const orderedLines = [];
+          if (Array.isArray(data.blocks) && data.blocks.length > 0) {
+            data.blocks.forEach(blk => {
+              (blk.paragraphs || []).forEach(para => {
+                (para.lines || []).forEach(ln => orderedLines.push(ln));
+              });
+            });
+          } else if (Array.isArray(data.lines)) {
+            orderedLines.push(...data.lines);
+          }
+          // Keep lines with solid confidence (>= 55) to avoid photo/background hallucinations
+          const goodLines = orderedLines
+            .filter(ln => (ln.confidence || 0) >= 55)
+            .map(ln => (ln.text || '').trim())
+            .filter(t => t && !isGibberishOcrLine(t));
+          confidentLinesTotal += goodLines.length;
+          const sheetText = goodLines.length > 0 ? goodLines.join('\n') : (data.text || '').trim();
+          if (sheetText) {
+            allTexts.push(totalSheets > 1 ? `=== Sheet ${i + 1} ===\n${sheetText}` : sheetText);
+          }
+        }
         await worker.terminate();
 
-        statusText.textContent = 'Scan complete! Review fields on the right.';
+        const combinedText = allTexts.join('\n\n');
+        document.getElementById('raw-ocr-box').classList.remove('hidden');
+        document.getElementById('raw-ocr-text').value = combinedText;
+
+        const parsed = parseOcrRecipeText(combinedText);
+        const hasUsefulParse = (parsed.ingredients && parsed.ingredients.length > 0) || (parsed.steps && parsed.steps.length > 0);
+
         pctEl.textContent = '100%';
         barEl.style.width = '100%';
 
-        document.getElementById('raw-ocr-box').classList.remove('hidden');
-        document.getElementById('raw-ocr-text').value = text.trim();
-        applyParsedOcr(text);
+        if (!confidentLinesTotal || !hasUsefulParse) {
+          statusText.textContent = 'Glossy/multi-column card was too noisy for basic OCR — tap "Enable AI Vision Scan" above for instant accurate reading, or type/edit below.';
+          document.getElementById('gemini-key-box').classList.remove('hidden');
+          showToast('Basic OCR could not read this card cleanly — try AI Vision Scan.');
+        } else {
+          applyParsedOcr(combinedText);
+          statusText.textContent = aiErrorNote
+            ? `Basic OCR finished (AI Vision error: ${aiErrorNote})`
+            : (totalSheets > 1
+              ? `Scanned ${totalSheets} sheets with basic OCR! Review fields below.`
+              : 'Basic OCR scan complete! Review fields below.');
+        }
       } catch (err) {
-        statusText.textContent = 'Could not auto-read image. You can type the recipe using the preview.';
+        statusText.textContent = 'Could not auto-read image. Try AI Vision Scan or type the recipe using the preview.';
       }
     }
 
@@ -1793,6 +2199,8 @@
         return;
       }
 
+      const sheetUrls = state.uploadedSheetPhotos.map(p => p.storageUrl).filter(Boolean);
+
       if (state.editingId) {
         const idx = state.recipes.findIndex(r => r.id === state.editingId);
         if (idx !== -1) {
@@ -1800,9 +2208,10 @@
             ...state.recipes[idx],
             title, category, servings, prepTime, cookTime, tags, ingredients, steps, notes,
             image: state.uploadedCoverData,
-            sheetImage: state.uploadedPhotoData,
+            sheetImage: sheetUrls[0] || '',
+            sheetImages: sheetUrls,
             sourceUrl: state.importedSourceUrl || state.recipes[idx].sourceUrl || '',
-            hasScannedSheet: !!state.uploadedPhotoData
+            hasScannedSheet: sheetUrls.length > 0
           };
           saveRecipes();
           document.getElementById('modal-recipe-form').classList.add('hidden');
@@ -1814,11 +2223,12 @@
           id: 'rec_' + Date.now(),
           title, category, servings, prepTime, cookTime, tags, ingredients, steps, notes,
           image: state.uploadedCoverData,
-          sheetImage: state.uploadedPhotoData,
+          sheetImage: sheetUrls[0] || '',
+          sheetImages: sheetUrls,
           sourceUrl: state.importedSourceUrl || '',
           favorite: false,
           isSample: false,
-          hasScannedSheet: !!state.uploadedPhotoData
+          hasScannedSheet: sheetUrls.length > 0
         };
         state.recipes.unshift(newRecipe);
         saveRecipes();
@@ -2115,9 +2525,18 @@
       // Dropzone & Photo
       const dropzone = document.getElementById('dropzone');
       const photoInput = document.getElementById('photo-input');
-      photoInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'sheet'));
+      photoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) {
+          handleImageFiles(e.target.files, 'sheet');
+        }
+        e.target.value = '';
+      });
       const coverInput = document.getElementById('cover-photo-input');
-      coverInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'cover'));
+      coverInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) {
+          handleImageFiles(e.target.files, 'cover');
+        }
+      });
       document.getElementById('btn-remove-cover').addEventListener('click', () => {
         coverInput.value = '';
         setCoverPhoto('');
@@ -2127,14 +2546,34 @@
       dropzone.addEventListener('drop', (e) => {
         e.preventDefault();
         dropzone.classList.remove('border-orange-500');
-        handleImageFile(e.dataTransfer.files[0]);
+        handleImageFiles(e.dataTransfer.files, 'sheet');
       });
 
+      document.getElementById('btn-add-more-photo').addEventListener('click', () => photoInput.click());
       document.getElementById('btn-remove-photo').addEventListener('click', () => {
         photoInput.value = '';
-        setFormPhoto('');
+        setFormPhotos([]);
       });
       document.getElementById('btn-run-ocr').addEventListener('click', runOcrOnPhoto);
+      document.getElementById('btn-toggle-gemini-key').addEventListener('click', () => {
+        const box = document.getElementById('gemini-key-box');
+        box.classList.toggle('hidden');
+        try {
+          const existing = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+          if (existing) document.getElementById('field-gemini-key').value = existing;
+        } catch (e) {}
+      });
+      document.getElementById('btn-save-gemini-key').addEventListener('click', () => {
+        const key = document.getElementById('field-gemini-key').value.trim();
+        if (!key) {
+          showToast('Paste a Google AI Studio key first.');
+          return;
+        }
+        try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (e) {}
+        document.getElementById('gemini-key-box').classList.add('hidden');
+        updateAiScanStatusUi();
+        runOcrOnPhoto();
+      });
       document.getElementById('btn-fetch-url').addEventListener('click', fetchRecipeFromUrl);
       document.getElementById('btn-save-jina-key').addEventListener('click', () => {
         const key = document.getElementById('field-jina-key').value.trim();
@@ -2179,20 +2618,43 @@
       document.getElementById('btn-confirm-delete').addEventListener('click', confirmDelete);
       document.getElementById('btn-wake-lock').addEventListener('click', toggleWakeLock);
 
+      function openLightbox(images, startIndex = 0) {
+        const list = (images || []).filter(Boolean);
+        if (!list.length) return;
+        state.lightboxImages = list;
+        state.lightboxIndex = Math.max(0, Math.min(startIndex, list.length - 1));
+        const tabsEl = document.getElementById('lightbox-tabs');
+        tabsEl.innerHTML = '';
+        if (list.length > 1) {
+          tabsEl.classList.remove('hidden');
+          list.forEach((src, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const label = idx === 0 ? 'Side 1 (Front)' : (idx === 1 ? 'Side 2 (Back)' : `Sheet ${idx + 1}`);
+            btn.textContent = label;
+            btn.className = idx === state.lightboxIndex
+              ? 'px-3 py-1 rounded-full text-xs font-semibold bg-orange-700 text-white'
+              : 'px-3 py-1 rounded-full text-xs font-medium text-stone-200 hover:bg-white/15';
+            btn.addEventListener('click', () => openLightbox(list, idx));
+            tabsEl.appendChild(btn);
+          });
+        } else {
+          tabsEl.classList.add('hidden');
+        }
+        document.getElementById('lightbox-img').src = list[state.lightboxIndex];
+        document.getElementById('modal-lightbox').classList.remove('hidden');
+      }
+
       document.getElementById('btn-zoom-image').addEventListener('click', () => {
         const r = state.recipes.find(item => item.id === state.activeRecipeId);
-        const imgSrc = r && (r.image || r.sheetImage);
-        if (imgSrc) {
-          document.getElementById('lightbox-img').src = imgSrc;
-          document.getElementById('modal-lightbox').classList.remove('hidden');
-        }
+        const sheetList = getRecipeSheetImages(r);
+        const imgSrc = r && (r.image || sheetList[0]);
+        if (imgSrc) openLightbox([imgSrc], 0);
       });
       document.getElementById('btn-view-sheet').addEventListener('click', () => {
         const r = state.recipes.find(item => item.id === state.activeRecipeId);
-        if (r && r.sheetImage) {
-          document.getElementById('lightbox-img').src = r.sheetImage;
-          document.getElementById('modal-lightbox').classList.remove('hidden');
-        }
+        const sheetList = getRecipeSheetImages(r);
+        if (sheetList.length) openLightbox(sheetList, 0);
       });
       document.getElementById('btn-close-lightbox').addEventListener('click', () => document.getElementById('modal-lightbox').classList.add('hidden'));
 
