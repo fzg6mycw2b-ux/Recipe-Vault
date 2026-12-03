@@ -309,6 +309,13 @@
               <button id="btn-fetch-url" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-900 text-white hover:bg-stone-800 whitespace-nowrap transition-colors">Fetch</button>
             </div>
             <p id="url-import-status" class="hidden text-xs leading-relaxed"></p>
+            <div id="jina-key-box" class="hidden pt-1 space-y-1.5 border-t border-stone-200/80">
+              <label for="field-jina-key" class="block text-[11px] font-medium text-stone-600">Reader blocked this network (401). Optional free <a href="https://jina.ai/reader/" target="_blank" rel="noopener noreferrer" class="text-orange-700 underline">Jina API Key</a>:</label>
+              <div class="flex gap-1.5">
+                <input id="field-jina-key" type="password" placeholder="jina_..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-orange-600/20" />
+                <button id="btn-save-jina-key" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-700 text-white hover:bg-orange-800">Save &amp; Retry</button>
+              </div>
+            </div>
           </div>
 
           <!-- 1. Dish Cover Photo -->
@@ -645,6 +652,7 @@
 
     const STORAGE_KEY = 'recipe_vault_v1_recipes';
     const SHOPPING_KEY = 'recipe_vault_v1_shopping';
+    const JINA_KEY_STORAGE = 'recipe_vault_v1_jina_key';
     const CATEGORIES = ['All', 'Mains', 'Baking', 'Breakfast', 'Sides', 'Desserts', 'Drinks', 'Favorites'];
 
     // ---------- STATE ----------
@@ -1208,6 +1216,9 @@
         }
       }
 
+      let savedJinaKey = '';
+      try { savedJinaKey = localStorage.getItem(JINA_KEY_STORAGE) || ''; } catch (e) {}
+
       const attempts = [
         () => tryHtmlSource('Direct', async () => {
           const r = await fetchWithTimeout(rawUrl, 5000);
@@ -1225,9 +1236,18 @@
           const payload = await r.json();
           return (payload && payload.contents) || '';
         }),
+        () => tryHtmlSource('Relay3', async () => {
+          const r = await fetchWithTimeout('https://proxy.cors.sh/' + rawUrl, 12000);
+          if (!r.ok) throw new Error(r.status);
+          return await r.text();
+        }),
         async () => {
           try {
-            const r = await fetchWithTimeout('https://r.jina.ai/' + rawUrl, 20000);
+            const opts = savedJinaKey ? { headers: { 'Authorization': 'Bearer ' + savedJinaKey } } : {};
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 20000);
+            const r = await fetch('https://r.jina.ai/' + rawUrl, { ...opts, signal: ctrl.signal });
+            clearTimeout(tid);
             if (!r.ok) {
               diag.push(`Reader: HTTP ${r.status}`);
               return null;
@@ -1264,6 +1284,9 @@
         statusEl.textContent = `Could not read that site automatically (${diag.join(', ')}). Paste the recipe text below and click Auto-Fill Fields.`;
         statusEl.className = 'text-xs text-amber-800 leading-relaxed';
         document.getElementById('raw-ocr-box').classList.remove('hidden');
+        if (diag.some(d => d.includes('401'))) {
+          document.getElementById('jina-key-box').classList.remove('hidden');
+        }
         return;
       }
 
@@ -2103,6 +2126,16 @@
       });
       document.getElementById('btn-run-ocr').addEventListener('click', runOcrOnPhoto);
       document.getElementById('btn-fetch-url').addEventListener('click', fetchRecipeFromUrl);
+      document.getElementById('btn-save-jina-key').addEventListener('click', () => {
+        const key = document.getElementById('field-jina-key').value.trim();
+        if (!key) {
+          showToast('Paste a Jina API key first.');
+          return;
+        }
+        try { localStorage.setItem(JINA_KEY_STORAGE, key); } catch (e) {}
+        document.getElementById('jina-key-box').classList.add('hidden');
+        fetchRecipeFromUrl();
+      });
       document.getElementById('btn-find-dish-photo').addEventListener('click', async () => {
         const title = document.getElementById('field-title').value.trim();
         if (!title) {
