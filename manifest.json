@@ -1,0 +1,8 @@
+{
+  "name": "RecipeVault",
+  "short_name": "RecipeVault",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#FAF8F5"
+}
