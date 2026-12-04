@@ -21,6 +21,11 @@
       --ink: #1C1917;
       --accent: #C2410C;
     }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+    }
     body {
       background-color: var(--bg-cream);
       color: var(--ink);
@@ -38,51 +43,51 @@
 <body class="min-h-screen flex flex-col antialiased selection:bg-orange-200 selection:text-orange-950">
 
   <!-- Top Navigation -->
-  <header class="no-print sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-b border-stone-200/80">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-      <button id="btn-home" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
-        <div class="w-9 h-9 rounded-xl bg-orange-700 text-white flex items-center justify-center shadow-sm group-hover:bg-orange-800 transition-colors">
-          <i data-lucide="book-open" class="w-5 h-5"></i>
+  <header class="no-print sticky top-0 z-30 w-full bg-[#FAF8F5]/95 backdrop-blur border-b border-stone-200/80">
+    <div class="max-w-6xl w-full mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+      <button id="btn-home" type="button" class="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-orange-700 text-white flex items-center justify-center shadow-sm group-hover:bg-orange-800 transition-colors shrink-0">
+          <i data-lucide="book-open" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </div>
-        <div>
-          <span class="font-bold text-lg tracking-tight text-stone-900 block leading-none">RecipeVault</span>
+        <div class="min-w-0">
+          <span class="font-bold text-base sm:text-lg tracking-tight text-stone-900 block leading-none truncate">RecipeVault</span>
           <span class="text-[11px] text-stone-500 font-medium hidden sm:block mt-0.5">Scan, store &amp; scale your recipes</span>
         </div>
       </button>
 
-      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        <button id="btn-open-shopping" type="button" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+      <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
+        <button id="btn-open-shopping" type="button" class="relative inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
           <i data-lucide="shopping-basket" class="w-4 h-4 text-orange-700"></i>
           <span class="hidden sm:inline">Shopping List</span>
           <span id="shopping-badge" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-orange-700 text-white">0</span>
         </button>
 
-        <button id="btn-open-sync" type="button" title="Cloud Sync &amp; Shared Vaults" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+        <button id="btn-open-sync" type="button" title="Cloud Sync &amp; Shared Vaults" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
           <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-stone-400 shrink-0"></span>
           <i data-lucide="cloud" class="w-4 h-4 text-stone-600"></i>
           <span id="sync-status-label" class="hidden md:inline">Sync</span>
         </button>
 
-        <button id="btn-open-backup" type="button" title="Export or Import Library" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+        <button id="btn-open-backup" type="button" title="Export or Import Library" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
           <i data-lucide="download" class="w-4 h-4 text-stone-600"></i>
           <span class="hidden md:inline">Backup</span>
         </button>
 
-        <button id="btn-add-recipe" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-orange-700 hover:bg-orange-800 active:scale-[0.99] transition-all shadow-sm whitespace-nowrap">
+        <button id="btn-add-recipe" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-orange-700 hover:bg-orange-800 active:scale-[0.99] transition-all shadow-sm whitespace-nowrap">
           <i data-lucide="camera" class="w-4 h-4"></i>
-          <span>Add Recipe</span>
+          <span>Add<span class="hidden sm:inline"> Recipe</span></span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+  <main class="flex-1 max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-6 py-5 sm:py-8">
 
     <!-- LIBRARY VIEW -->
-    <section id="view-library" class="space-y-6">
+    <section id="view-library" class="space-y-6 min-w-0">
       <!-- Search + Filters -->
-      <div class="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:p-5 shadow-xs space-y-4 min-w-0">
         <div class="flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -98,8 +103,8 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-3 flex-wrap">
-          <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+        <div class="flex items-center justify-between gap-3 flex-wrap min-w-0">
+          <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 min-w-0 max-w-full flex-1">
             <!-- Rendered by JS -->
           </div>
           <span id="library-count" class="text-xs font-medium text-stone-500 whitespace-nowrap"></span>
@@ -126,7 +131,7 @@
     </section>
 
     <!-- DETAIL & SCALER VIEW -->
-    <section id="view-detail" class="hidden space-y-6 print-full">
+    <section id="view-detail" class="hidden space-y-6 print-full min-w-0">
       <!-- Top Action Bar -->
       <div class="no-print flex flex-wrap items-center justify-between gap-3">
         <button id="btn-back-library" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors">
@@ -186,7 +191,7 @@
                 <span id="detail-ocr-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600">Scanned Sheet</span>
                 <a id="detail-source-link" href="" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 transition-colors"><i data-lucide="external-link" class="w-3 h-3"></i><span>Web Source</span></a>
               </div>
-              <h1 id="detail-title" class="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight"></h1>
+              <h1 id="detail-title" class="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight break-words"></h1>
               <div id="detail-tags" class="flex flex-wrap gap-1.5"></div>
             </div>
 
@@ -308,7 +313,7 @@
 
       <form id="recipe-form" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left: Webpage Import + Photo Upload & OCR -->
-        <div class="lg:col-span-5 space-y-4">
+        <div class="lg:col-span-5 space-y-4 min-w-0">
           <div class="rounded-2xl border border-stone-200 bg-stone-50/80 p-3.5 space-y-2.5">
             <label for="field-import-url" class="block text-xs font-semibold uppercase tracking-wider text-stone-600">Import from Webpage URL</label>
             <div class="flex gap-2">
@@ -416,7 +421,7 @@
         </div>
 
         <!-- Right: Structured Fields -->
-        <div class="lg:col-span-7 space-y-4">
+        <div class="lg:col-span-7 space-y-4 min-w-0">
           <div>
             <label for="field-title" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Recipe Title *</label>
             <input id="field-title" type="text" required placeholder="e.g., Grandma's Banana Bread" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600" />
@@ -812,37 +817,73 @@
       }
     };
 
-    // ---------- STORAGE HELPERS ----------
-    function loadState() {
-      loadTombstones();
-      try {
-        const raw = localStorage.getItem(getActiveRecipeStorageKey()) || (state.sync.vaultId ? null : localStorage.getItem(STORAGE_KEY));
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            state.recipes = parsed.map(r => ({
-              ...r,
-              ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(stripLeadingMarkers).filter(Boolean) : []
-            }));
-          } else {
-            state.recipes = structuredClone(STARTER_RECIPES);
-          }
-        } else {
-          state.recipes = structuredClone(STARTER_RECIPES);
-        }
-      } catch (e) {
-        state.recipes = structuredClone(STARTER_RECIPES);
-      }
+    // ---------- INDEXEDDB & STORAGE HELPERS ----------
+    const IDB_NAME = 'RecipeVaultDB';
+    const IDB_STORE = 'kv';
+    let idbPromise = null;
 
-      try {
-        const rawShop = localStorage.getItem(getActiveShoppingStorageKey()) || (state.sync.vaultId ? null : localStorage.getItem(SHOPPING_KEY));
-        if (rawShop) {
-          const parsedShop = JSON.parse(rawShop);
-          if (Array.isArray(parsedShop)) state.shopping = parsedShop;
+    function openRecipeDb() {
+      if (idbPromise) return idbPromise;
+      idbPromise = new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('IndexedDB unavailable'));
+          return;
         }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+      });
+      return idbPromise;
+    }
+
+    async function idbGet(key) {
+      const db = await openRecipeDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSet(key, value) {
+      const db = await openRecipeDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(value, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function migrateFromLocalStorageIfNeeded(key, fallbackKey = null) {
+      try {
+        const existing = await idbGet(key);
+        if (existing !== undefined) return existing;
       } catch (e) {
-        state.shopping = [];
+        // Fall through to localStorage
       }
+      let raw = null;
+      try {
+        raw = localStorage.getItem(key) || (fallbackKey ? localStorage.getItem(fallbackKey) : null);
+      } catch (e) {}
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          await idbSet(key, parsed);
+          try {
+            localStorage.removeItem(key);
+          } catch (e) {}
+          return parsed;
+        } catch (e) {}
+      }
+      return undefined;
     }
 
     function getActiveRecipeStorageKey() {
@@ -853,36 +894,105 @@
       return state.sync.vaultId ? `${SHOPPING_KEY}_vault_${state.sync.vaultId}` : SHOPPING_KEY;
     }
 
-    function saveTombstones() {
-      try {
-        const key = state.sync.vaultId ? `${SYNC_TOMBSTONES_KEY}_${state.sync.vaultId}` : SYNC_TOMBSTONES_KEY;
-        localStorage.setItem(key, JSON.stringify(state.tombstones || {}));
-      } catch (e) {}
+    function getActiveTombstonesStorageKey() {
+      return state.sync.vaultId ? `${SYNC_TOMBSTONES_KEY}_${state.sync.vaultId}` : SYNC_TOMBSTONES_KEY;
     }
 
-    function loadTombstones() {
+    async function loadState() {
+      await loadTombstones();
+      const recipeKey = getActiveRecipeStorageKey();
+      const fallbackRecipeKey = state.sync.vaultId ? null : STORAGE_KEY;
       try {
-        const key = state.sync.vaultId ? `${SYNC_TOMBSTONES_KEY}_${state.sync.vaultId}` : SYNC_TOMBSTONES_KEY;
-        const raw = localStorage.getItem(key);
-        state.tombstones = raw ? JSON.parse(raw) : {};
+        let parsed = await migrateFromLocalStorageIfNeeded(recipeKey, fallbackRecipeKey);
+        if (parsed === undefined && fallbackRecipeKey === null) {
+          // If switching into a brand new vault with no local vault cache yet, stay undefined so starter recipes or cloud sync can populate
+        }
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.recipes = parsed.map(r => ({
+            ...r,
+            ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(stripLeadingMarkers).filter(Boolean) : []
+          }));
+        } else {
+          state.recipes = structuredClone(STARTER_RECIPES);
+        }
       } catch (e) {
-        state.tombstones = {};
+        try {
+          const raw = localStorage.getItem(recipeKey) || (fallbackRecipeKey ? localStorage.getItem(fallbackRecipeKey) : null);
+          const parsed = raw ? JSON.parse(raw) : null;
+          state.recipes = (Array.isArray(parsed) && parsed.length > 0)
+            ? parsed.map(r => ({ ...r, ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(stripLeadingMarkers).filter(Boolean) : [] }))
+            : structuredClone(STARTER_RECIPES);
+        } catch (err) {
+          state.recipes = structuredClone(STARTER_RECIPES);
+        }
+      }
+
+      const shopKey = getActiveShoppingStorageKey();
+      const fallbackShopKey = state.sync.vaultId ? null : SHOPPING_KEY;
+      try {
+        const parsedShop = await migrateFromLocalStorageIfNeeded(shopKey, fallbackShopKey);
+        if (Array.isArray(parsedShop)) {
+          state.shopping = parsedShop;
+        } else {
+          state.shopping = [];
+        }
+      } catch (e) {
+        try {
+          const rawShop = localStorage.getItem(shopKey) || (fallbackShopKey ? localStorage.getItem(fallbackShopKey) : null);
+          const parsedShop = rawShop ? JSON.parse(rawShop) : [];
+          state.shopping = Array.isArray(parsedShop) ? parsedShop : [];
+        } catch (err) {
+          state.shopping = [];
+        }
       }
     }
 
-    function saveRecipes() {
+    async function saveTombstones() {
+      const key = getActiveTombstonesStorageKey();
       try {
-        localStorage.setItem(getActiveRecipeStorageKey(), JSON.stringify(state.recipes));
+        await idbSet(key, state.tombstones || {});
+        try { localStorage.removeItem(key); } catch (e) {}
       } catch (e) {
-        showToast('Storage full — consider exporting a JSON backup or removing large photos.');
+        try { localStorage.setItem(key, JSON.stringify(state.tombstones || {})); } catch (err) {}
       }
     }
 
-    function saveShopping(skipCloud = false) {
+    async function loadTombstones() {
+      const key = getActiveTombstonesStorageKey();
       try {
-        localStorage.setItem(getActiveShoppingStorageKey(), JSON.stringify(state.shopping));
+        const parsed = await migrateFromLocalStorageIfNeeded(key);
+        state.tombstones = (parsed && typeof parsed === 'object') ? parsed : {};
       } catch (e) {
-        // Ignore quota error for shopping list
+        try {
+          const raw = localStorage.getItem(key);
+          state.tombstones = raw ? JSON.parse(raw) : {};
+        } catch (err) {
+          state.tombstones = {};
+        }
+      }
+    }
+
+    async function saveRecipes() {
+      const key = getActiveRecipeStorageKey();
+      try {
+        await idbSet(key, state.recipes);
+        try { localStorage.removeItem(key); } catch (e) {}
+      } catch (e) {
+        try {
+          localStorage.setItem(key, JSON.stringify(state.recipes));
+        } catch (err) {
+          showToast('Storage full — consider exporting a JSON backup or removing large photos.');
+        }
+      }
+    }
+
+    async function saveShopping(skipCloud = false) {
+      const key = getActiveShoppingStorageKey();
+      try {
+        await idbSet(key, state.shopping);
+        try { localStorage.removeItem(key); } catch (e) {}
+      } catch (e) {
+        try { localStorage.setItem(key, JSON.stringify(state.shopping)); } catch (err) {}
       }
       if (!skipCloud && isCloudSyncEnabled() && state.sync.syncShopping) {
         pushShoppingToCloud();
@@ -1131,9 +1241,9 @@
             }
           });
 
-          saveTombstones();
+          await saveTombstones();
           state.recipes = Array.from(mergedMap.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-          saveRecipes();
+          await saveRecipes();
 
           if (state.sync.syncShopping) {
             try {
@@ -1142,7 +1252,7 @@
                 const sData = await sRes.json();
                 if (sData && Array.isArray(sData.items)) {
                   state.shopping = sData.items;
-                  saveShopping(true);
+                  await saveShopping(true);
                   renderShopping();
                 }
               }
@@ -3046,9 +3156,9 @@
     }
 
     // ---------- EVENT BINDINGS ----------
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       initSyncConfig();
-      loadState();
+      await loadState();
       renderLibrary();
       renderShopping();
       if (isCloudSyncEnabled()) {
@@ -3404,9 +3514,10 @@
         } catch (e) {}
         if (vaultChanged) {
           const prevRecipes = state.recipes;
-          loadState();
+          await loadState();
           if (seedIfEmpty && state.recipes.every(r => r.isSample) && prevRecipes.some(r => !r.isSample)) {
             state.recipes = prevRecipes;
+            await saveRecipes();
           }
           renderLibrary();
           renderShopping();
@@ -3447,7 +3558,7 @@
           fallbackCopy(shareUrl);
         }
       });
-      document.getElementById('btn-sync-disconnect').addEventListener('click', () => {
+      document.getElementById('btn-sync-disconnect').addEventListener('click', async () => {
         const currentRecipes = state.recipes;
         const currentShopping = state.shopping;
         state.sync.vaultId = '';
@@ -3456,10 +3567,12 @@
         state.sync.error = '';
         try {
           localStorage.removeItem(SYNC_VAULT_KEY);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(currentRecipes));
-          localStorage.setItem(SHOPPING_KEY, JSON.stringify(currentShopping));
         } catch (e) {}
-        loadTombstones();
+        state.recipes = currentRecipes;
+        state.shopping = currentShopping;
+        await saveRecipes();
+        await saveShopping(true);
+        await loadTombstones();
         updateSyncStatusUi();
         document.getElementById('sync-vault-id').value = '';
         showToast('Disconnected — using local browser storage.');
