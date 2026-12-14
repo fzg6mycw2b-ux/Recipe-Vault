@@ -1,6 +1,6 @@
 {
-  "name": "RecipeVault",
-  "short_name": "RecipeVault",
+  "name": "Recipe Vault 2.0 Preview",
+  "short_name": "RecipeVault 2",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,15 +8,9 @@
   "theme_color": "#FAF8F5",
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "assets/app-icon.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
       "purpose": "any"
     }
   ]
