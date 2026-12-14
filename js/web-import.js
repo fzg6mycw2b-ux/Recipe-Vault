@@ -1,4 +1,4 @@
-// Static browser importer: deterministic HTML first, optional grounded Gemini, manual recipe-card paste.
+// Static browser importer: deterministic HTML first, automatic grounded Gemini after one-time setup.
 async function readWebResponse(url, ms, options = {}, kind = 'text', parentSignal = null) {
   const ctrl = new AbortController();
   let timer, rejectAbort;
@@ -183,12 +183,54 @@ async function importUsingGemini(source,key,signal) {
   if (!data) throw new Error('Gemini did not confirm retrieval of a complete recipe from this URL.');
   return data;
 }
-function revealRecipePaste(source) {
-  document.getElementById('raw-ocr-box').classList.remove('hidden');
-  const link=document.getElementById('open-import-source');
-  const url=publicRecipeUrl(source);
-  if (link && url) { link.href=url.href; link.classList.remove('hidden'); }
+
+const WEB_FREE_KEY_APPROVAL = 'recipe_vault_v2_web_free_key_approved';
+let webImportNeedsKey = false;
+function existingRecipeKey() {
+  try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || localStorage.getItem('recipe_vault_v1_gemini_key') || '').trim(); } catch (_) { return ''; }
 }
+function approvedWebKey() {
+  try {
+    return localStorage.getItem(WEB_FREE_KEY_APPROVAL)==='yes' ? (localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim() : '';
+  } catch (_) { return ''; }
+}
+function refreshWebKeyStatus() {
+  const label=document.getElementById('web-key-status');
+  if (!label) return;
+  label.textContent=approvedWebKey()?'Automatic import enabled':existingRecipeKey()?'Existing API key available — finish setup':'API key setup may be needed';
+}
+function showWebApiSettings(retry=false, scroll=false) {
+  if (retry) webImportNeedsKey=true;
+  const box=document.getElementById('gemini-key-box');
+  const existing=existingRecipeKey();
+  document.getElementById('field-gemini-key').value='';
+  document.getElementById('field-gemini-key').placeholder=existing?'Existing key saved — leave blank to keep':'Enter your API key';
+  document.getElementById('confirm-free-key').checked=!!approvedWebKey();
+  document.getElementById('btn-save-gemini-key').textContent=webImportNeedsKey?'Save & retry import':'Save API settings';
+  box.classList.remove('hidden');
+  if (scroll) box.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function saveRecipeApiSettings() {
+  if (activeWebImport) { showToast('Cancel the current import first.'); return; }
+  const entered=document.getElementById('field-gemini-key').value.trim();
+  const key=entered||existingRecipeKey();
+  const free=document.getElementById('confirm-free-key').checked;
+  if (!key) { showToast('Enter your existing Gemini API key.'); return; }
+  if (webImportNeedsKey && !free) { showToast('Confirm that your API project has billing disabled to enable website imports.'); return; }
+  try {
+    localStorage.setItem(GEMINI_KEY_STORAGE,key);
+    localStorage.setItem(WEB_FREE_KEY_APPROVAL,free?'yes':'no');
+  } catch (_) { showToast('This browser could not save the API settings.'); return; }
+  document.getElementById('field-gemini-key').value='';
+  document.getElementById('gemini-key-box').classList.add('hidden');
+  refreshWebKeyStatus();
+  if (typeof updateAiScanStatusUi==='function') updateAiScanStatusUi();
+  const retry=webImportNeedsKey && free;
+  webImportNeedsKey=false;
+  showToast('API settings saved.');
+  if (retry) fetchRecipeFromUrl();
+}
+
 async function fetchRecipeFromUrl() {
   if (activeWebImport) { cancelWebImport(true); return; }
   const input=document.getElementById('field-import-url');
@@ -197,6 +239,7 @@ async function fetchRecipeFromUrl() {
   const url=publicRecipeUrl(raw);
   if (!url) { webImportStatus('Enter a public HTTPS recipe page URL.','red'); return; }
   input.value=url.href;
+  webImportNeedsKey=false;
   const job={controller:new AbortController(),editingId:state.editingId};
   activeWebImport=job;
   const current=()=>activeWebImport===job&&job.editingId===state.editingId;
@@ -211,40 +254,30 @@ async function fetchRecipeFromUrl() {
       else detail='Website returned HTTP '+res.status+'.';
     } catch (_) { detail='The browser could not read the website (cross-origin restriction or connection failure).'; }
     if (!current()) return;
-    if (!data && document.getElementById('allow-gemini-url').checked) {
-      let key='';
-      // Reuse the original on-device key only after explicit free-tier opt-in.
-      try { key=(localStorage.getItem(GEMINI_KEY_STORAGE)||localStorage.getItem('recipe_vault_v1_gemini_key')||'').trim(); } catch (_) {}
-      if (key) {
-        webImportStatus('Reading the recipe URL using your existing Gemini key…');
-        try { data=await importUsingGemini(url.href,key,job.controller.signal); }
-        catch (e) { detail=e.name==='AbortError'?'Gemini timed out.':e.message; }
-      } else detail='No Gemini key is saved on this device. Add your free-tier key in photo scan settings, or paste the card.';
+    if (!data) {
+      const key=approvedWebKey();
+      if (!key) {
+        webImportStatus('This website needs the automatic URL reader. Set up your existing free-tier API key once, then tap Save & retry import.','amber');
+        showWebApiSettings(true,true);
+        return;
+      }
+      webImportStatus('Retrieving the recipe automatically…');
+      try { data=await importUsingGemini(url.href,key,job.controller.signal); }
+      catch (e) {
+        detail=e.name==='AbortError'?'The recipe reader timed out.':e.message;
+        if (current() && /rejected the key|free-tier access/.test(detail)) showWebApiSettings(true,true);
+      }
     }
     if (!current()) return;
     if (!data) {
-      revealRecipePaste(url.href);
-      webImportStatus((detail||'No complete recipe card was found.')+' Open the original page, choose Jump to Recipe or Print, then copy the card into the text box. Your existing recipe is unchanged.','amber');
+      webImportStatus((detail||'No complete recipe card was found.')+' Your recipe is unchanged. Try Fetch again.','amber');
       return;
     }
+    webImportNeedsKey=false;
     applyImportedRecipe(data,data.sourceUrl||url.href);
     webImportStatus('Imported using '+data.method+'. Review the recipe and tap Save.','emerald');
     showToast('Recipe card imported!');
   } finally {
     if (current()) { activeWebImport=null; resetWebImportButton(); }
   }
-}
-function pasteWebsiteRecipe(rawText, htmlText='') {
-  if (activeWebImport) { showToast('Cancel the current fetch first.'); return false; }
-  const src=publicRecipeUrl(document.getElementById('field-import-url').value.trim());
-  let data=htmlText && src ? extractStaticRecipe(htmlText,src.href) : null;
-  if (!data) data=parseWebRecipeText(rawText);
-  if (!hasValidWebRecipe(data)) {
-    webImportStatus('Could not identify both Ingredients and Instructions. Copy only the recipe card, including those two headings, or enter the fields manually.','amber');
-    return false;
-  }
-  applyImportedRecipe({...data,title:data.title||'',method:'pasted recipe card'},src?.href||'');
-  webImportStatus('Pasted recipe card imported. Review the fields and tap Save.','emerald');
-  showToast('Recipe card imported!');
-  return true;
 }

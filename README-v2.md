@@ -1,17 +1,7 @@
 # Recipe Vault 2 — static preview
-
-This is an isolated development preview with its own IndexedDB and v2 localStorage/cloud namespaces. The original production app and its data remain unchanged.
-
-## Static hosting
-
-Serve index.html, styles.css, js/, assets/, manifest.json and sw.js from a static HTTPS site such as GitHub Pages. No backend deployment is required. The Python backend in backend/ is retained only as a possible future option; the static app never calls it.
-
-## Website importing
-
-1. Direct browser fetch, when the publisher permits cross-origin access. Only JSON-LD Recipe or known recipe-card markup is accepted.
-2. Optional Gemini URL context using the existing free-tier key. One 45-second request, no automatic retries, with explicit retrieval metadata verification. A user must opt in and ensure their API project has no paid billing enabled. The app cannot verify the billing status of a key. No Jina, public relay, Google Search grounding, or additional accounts.
-3. For blocked pages, open the original page and use Jump to Recipe or Print. Copy the actual card including Ingredients and Instructions, paste it into the recipe card box and tap Auto-Fill Fields. Clipboard HTML is parsed when available; plain text works without AI. Existing form fields remain unchanged on failure.
-
-Photo scanning and other existing functions carry forward from v1. Import a copy of your v1 JSON backup to test your data; do not attach v2 to a production cloud vault. Test real websites and iPhone behavior before replacing the original app.
-
-The tests in tests/static-import.test.js use simulated browser and API responses. They verify control flow, source verification, and parsing logic, not a live Gemini call or real Safari behavior.
+The original app remains untouched; the preview uses a separate recipe database.
+## Website import
+Tap Fetch on a recipe page URL. The app first tries structured browser retrieval. If the publisher blocks it, the app automatically uses Gemini URL context once the user has saved a key from a billing-disabled free-tier project. The API setting is directly beside the URL field and an existing v1 key on the same browser origin can be reused without entering it again. Save & retry resumes the import when setup was required.
+No copying and pasting website text is required or presented as a normal workflow. No public relays, Jina, separate backend hosting or extra account. A site or API outage may still prevent an automatic import. The app reports the failure without modifying the existing recipe. One-time free-tier confirmation is necessary because a browser key does not reveal the project's billing status. A paid key must not be used.
+Photo scanning retains the existing Gemini path. Key settings are shared with photo scanning. The optional backend code is not deployed or used by the static preview.
+Run node tests/static-import.test.js for simulated client flow. Live website, actual Gemini key, and iPhone testing remain release gates.

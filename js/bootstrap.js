@@ -78,25 +78,9 @@
         setFormPhotos([]);
       });
       document.getElementById('btn-run-ocr').addEventListener('click', runOcrOnPhoto);
-      document.getElementById('btn-toggle-gemini-key').addEventListener('click', () => {
-        const box = document.getElementById('gemini-key-box');
-        box.classList.toggle('hidden');
-        try {
-          const existing = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
-          if (existing) document.getElementById('field-gemini-key').value = existing;
-        } catch (e) {}
-      });
-      document.getElementById('btn-save-gemini-key').addEventListener('click', () => {
-        const key = document.getElementById('field-gemini-key').value.trim();
-        if (!key) {
-          showToast('Paste a Google AI Studio key first.');
-          return;
-        }
-        try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (e) {}
-        document.getElementById('gemini-key-box').classList.add('hidden');
-        updateAiScanStatusUi();
-        runOcrOnPhoto();
-      });
+      document.getElementById('btn-toggle-gemini-key').addEventListener('click', () => showWebApiSettings(false,true));
+      document.getElementById('btn-web-api-settings').addEventListener('click', () => showWebApiSettings(false,true));
+      document.getElementById('btn-save-gemini-key').addEventListener('click', saveRecipeApiSettings);
       document.getElementById('btn-fetch-url').addEventListener('click', fetchRecipeFromUrl);
       document.getElementById('btn-crop-from-sheet').addEventListener('click', async () => {
         if (!state.uploadedSheetPhotos || state.uploadedSheetPhotos.length === 0) {
@@ -106,8 +90,8 @@
         let geminiKey = '';
         try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
         if (!geminiKey) {
-          document.getElementById('gemini-key-box').classList.remove('hidden');
-          showToast('Enable AI Vision Scan first to auto-crop the dish photo.');
+          showWebApiSettings(false,true);
+          showToast('Set up your API key to auto-crop the dish photo.');
           return;
         }
         const btn = document.getElementById('btn-crop-from-sheet');
@@ -136,28 +120,10 @@
           refreshIcons();
         }
       });
-      document.getElementById('btn-show-recipe-paste').addEventListener('click', () => {
-        document.getElementById('paste-card-mode').checked = true;
-        revealRecipePaste(document.getElementById('field-import-url').value);
-        document.getElementById('raw-ocr-text').focus();
-      });
-      document.getElementById('raw-ocr-text').addEventListener('paste', e => {
-        const raw = e.clipboardData?.getData('text/plain') || '';
-        const html = e.clipboardData?.getData('text/html') || '';
-        if (document.getElementById('paste-card-mode').checked && html && pasteWebsiteRecipe(raw, html)) {
-          e.preventDefault();
-          e.target.value = raw;
-        }
-      });
       document.getElementById('btn-reparse-ocr').addEventListener('click', async () => {
         const rawText = document.getElementById('raw-ocr-text').value.trim();
         if (!rawText) {
           showToast('Paste recipe text first.');
-          return;
-        }
-        const websiteInput = document.getElementById('field-import-url').value.trim();
-        if (websiteInput || state.importedSourceUrl || document.getElementById('paste-card-mode').checked || /^(?:URL Source|Markdown Content):/im.test(rawText)) {
-          pasteWebsiteRecipe(rawText);
           return;
         }
         let geminiKey = '';
