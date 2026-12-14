@@ -1,6 +1,8 @@
     // ---------- ADD / EDIT / OCR MODAL ----------
     function openRecipeForm(recipeId = null) {
       cancelWebImport();
+      document.getElementById('paste-card-mode').checked = false;
+      document.getElementById('open-import-source').classList.add('hidden');
       state.editingId = recipeId;
       const modal = document.getElementById('modal-recipe-form');
       const titleEl = document.getElementById('form-modal-title');

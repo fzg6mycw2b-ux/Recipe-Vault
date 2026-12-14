@@ -16,7 +16,7 @@
         const ingredients = [];
         let invalid = false;
         for (let i = start + 1; i < lines.length && i <= start + 120; i++) {
-          const raw = lines[i].trim();
+          const raw = lines[i].trim().replace(/^[▢□☐☑✓]\s*/, '- ');
           if (isWebSectionHeading(raw, stepHeading)) { instructionStart = i; break; }
           if (isWebSectionHeading(raw, ingHeading) || isWebSectionHeading(raw, endHeading)) break;
           if (!raw || /^[-*_]{3,}$|^!\[|^(?:\d+x\s*)+$/i.test(raw)) continue;
@@ -25,7 +25,7 @@
           // Ignore subsection labels, but reject article paragraphs within the ingredient section.
           if (/^#{1,6}\s/.test(raw) || /:$/.test(line)) continue;
           const marked = /^(?:[-*•+]\s+|[☐☑✓▢]\s*)/.test(raw);
-          if (!marked && parseIngredientLine(line).qty === null && !/^(?:salt|pepper|oil|water|cooking spray)\b/i.test(line)) { invalid = true; break; }
+          if (!marked && parseIngredientLine(line).qty === null && !/^(?:salt|pepper|oil|water|cooking spray|fresh|optional|to taste)\b/i.test(line)) { invalid = true; break; }
           if (line.length > 200 || /[.!?]\s+\p{Lu}/u.test(line)) { invalid = true; break; }
           ingredients.push(line);
         }
@@ -40,7 +40,7 @@
           if (/^#{1,6}\s/.test(raw)) { if (steps.length) break; continue; }
           const line = cleanMarkdownLine(raw).replace(/^(?:step\s*)?\d+[.):]\s*/i, '').trim();
           if (!line) continue;
-          if (!marked && !/^(?:preheat|heat|cook|bake|roast|boil|simmer|saut[eé]|fry|sear|whisk|stir|toss|mix|fold|combine|chop|dice|slice|mince|drain|rinse|season|serve|garnish|transfer|remove|place|arrange|spread|pour|drizzle|finish|pat|set|meanwhile|add|bring|let|allow|cover|reduce|increase|melt|grease|line|in\s+(?:a|the)|using\s+|repeat|divide|sprinkle|beat|blend|process|refrigerate|chill|rest|cut|prepare|wash|peel|return|turn|check|taste|top|brush|spray|roll|shape|scoop)\b/i.test(line)) break;
+          if (!marked && !/^(?:preheat|heat|cook|bake|roast|boil|simmer|saut[eé]|fry|sear|whisk|stir|toss|mix|fold|combine|chop|dice|slice|mince|drain|rinse|season|serve|garnish|transfer|remove|place|arrange|spread|pour|drizzle|finish|pat|set|meanwhile|add|bring|let|allow|cover|reduce|increase|melt|grease|line|in\s+(?:a|the)|using\s+|repeat|divide|sprinkle|beat|blend|process|refrigerate|chill|rest|cut|prepare|wash|peel|return|turn|check|taste|top|brush|spray|roll|shape|scoop|once|when|while|after|before|if|the\s+(?:mixture|sauce|pasta|dough|oven|pan)|continue|slowly|gradually|gently)\b/i.test(line)) break;
           if (isWebCommentary(line)) break;
           if (line.length > 1600) { invalid = true; break; }
           if (!marked && numbered && steps.length) steps[steps.length - 1] += ' ' + line;
@@ -55,7 +55,7 @@
           const prepMatch = header.match(/prep(?:\s*time)?\s*[:\-]?\s*(\d+)\s*min/i);
           const cookMatch = header.match(/cook(?:\s*time)?\s*[:\-]?\s*(\d+)\s*min/i);
           const imageMatch = header.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
-          candidates.push({title, servings:yieldMatch?Number(yieldMatch[1]):4, prep:prepMatch?Number(prepMatch[1]):0, cook:cookMatch?Number(cookMatch[1]):0, ingredients, steps, imageUrl:imageMatch?imageMatch[1]:''});
+          candidates.push({title, servings:yieldMatch?Number(yieldMatch[1]):null, prep:prepMatch?Number(prepMatch[1]):null, cook:cookMatch?Number(cookMatch[1]):null, ingredients, steps, imageUrl:imageMatch?imageMatch[1]:''});
         }
       }
       // A unique complete ingredient/instruction pair is required; don't guess between recipes.

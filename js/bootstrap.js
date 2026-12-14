@@ -136,6 +136,19 @@
           refreshIcons();
         }
       });
+      document.getElementById('btn-show-recipe-paste').addEventListener('click', () => {
+        document.getElementById('paste-card-mode').checked = true;
+        revealRecipePaste(document.getElementById('field-import-url').value);
+        document.getElementById('raw-ocr-text').focus();
+      });
+      document.getElementById('raw-ocr-text').addEventListener('paste', e => {
+        const raw = e.clipboardData?.getData('text/plain') || '';
+        const html = e.clipboardData?.getData('text/html') || '';
+        if (document.getElementById('paste-card-mode').checked && html && pasteWebsiteRecipe(raw, html)) {
+          e.preventDefault();
+          e.target.value = raw;
+        }
+      });
       document.getElementById('btn-reparse-ocr').addEventListener('click', async () => {
         const rawText = document.getElementById('raw-ocr-text').value.trim();
         if (!rawText) {
@@ -143,14 +156,8 @@
           return;
         }
         const websiteInput = document.getElementById('field-import-url').value.trim();
-        if (websiteInput || state.importedSourceUrl || /^(?:URL Source|Markdown Content):/im.test(rawText)) {
-          const parsed = parseWebRecipeText(rawText);
-          if (!hasValidWebRecipe(parsed)) { showToast('Could not isolate a recipe card. Paste only the ingredients and instructions with headings.'); return; }
-          if (parsed.title) document.getElementById('field-title').value = parsed.title;
-          // Pasted cards can omit metadata; preserve current serving/time fields.
-          document.getElementById('field-ingredients').value = parsed.ingredients.join('\n');
-          document.getElementById('field-steps').value = parsed.steps.join('\n');
-          showToast('Auto-filled recipe card fields.');
+        if (websiteInput || state.importedSourceUrl || document.getElementById('paste-card-mode').checked || /^(?:URL Source|Markdown Content):/im.test(rawText)) {
+          pasteWebsiteRecipe(rawText);
           return;
         }
         let geminiKey = '';
