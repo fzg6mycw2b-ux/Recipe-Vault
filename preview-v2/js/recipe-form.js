@@ -1,6 +1,7 @@
     // ---------- ADD / EDIT / OCR MODAL ----------
     function openRecipeForm(recipeId = null) {
       cancelWebImport();
+      cancelPhotoScan();
       webImportNeedsKey=false;
       document.getElementById('gemini-key-box').classList.add('hidden');
       document.getElementById('field-gemini-key').value='';
@@ -54,6 +55,7 @@
       const removeBtn = document.getElementById('btn-remove-cover');
       if (dataUrl) {
         preview.onerror = () => {
+          if (state.uploadedCoverData !== dataUrl) return;
           preview.onerror = null;
           setCoverPhoto('');
         };
@@ -76,6 +78,8 @@
     }
 
     function setFormPhotos(items) {
+      cancelPhotoScan();
+      lastVisionScan=null;
       state.uploadedSheetPhotos = Array.isArray(items) ? items.slice(0, 4) : [];
       state.uploadedPhotoData = state.uploadedSheetPhotos[0] ? state.uploadedSheetPhotos[0].storageUrl : '';
 
@@ -147,7 +151,7 @@
             };
             resolve({
               storageUrl: makeScaled(maxWStorage, 0.8),
-              ocrUrl: makeScaled(maxWOcr, 0.92)
+              ocrUrl: makeScaled(maxWOcr, 0.88)
             });
           };
           img.src = ev.target.result;
@@ -276,61 +280,84 @@
       });
     }
 
-    async function runGeminiVisionScan(apiKey) {
-      const parts = [
-        {
-          text: 'Extract the complete recipe from these recipe sheet image(s) (0-indexed in order). Return ONLY valid JSON with these exact keys: {"title": string, "category": "Mains"|"Baking"|"Breakfast"|"Sides"|"Desserts"|"Drinks", "servings": number, "prepTime": number, "cookTime": number, "tags": string[], "ingredients": string[], "steps": string[], "notes": string, "coverCrop": {"sheetIndex": number, "box_2d": [number, number, number, number]} | null}. Put every ingredient with its exact quantity and unit in ingredients, and every cooking step in order in steps. For coverCrop, find the main finished-dish photograph on the front of the recipe sheet (not small step thumbnails or ingredient icons) and return its 0-based sheetIndex and tight [ymin, xmin, ymax, xmax] bounding box normalized 0-1000 excluding surrounding text boxes, title banners, and ingredient sidebars.'
-        }
-      ];
-      state.uploadedSheetPhotos.forEach((item) => {
-        const url = item.ocrUrl || item.storageUrl || '';
-        const m = url.match(/^data:([^;]+);base64,(.+)$/);
-        if (m) {
-          parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
-        }
-      });
+    let activePhotoScan = null;
+    let lastVisionScan = null;
 
-      const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
-      let lastErr = '';
-      for (const model of models) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-        if (!res.ok) {
-          const errText = await res.text().catch(() => '');
-          lastErr = `${model}: HTTP ${res.status} ${errText.slice(0, 100)}`;
-          // Retry next model on 404/400 model-availability errors; stop immediately on 401/403 bad key
-          if (res.status === 401 || res.status === 403) throw new Error(lastErr);
-          continue;
+    function cancelPhotoScan() {
+      if (activePhotoScan) {
+        activePhotoScan.controller.abort();
+        activePhotoScan = null;
+      }
+      const btn = document.getElementById('btn-run-ocr');
+      if (btn && btn.dataset.scanLabel) {
+        btn.innerHTML = btn.dataset.scanLabel;
+        delete btn.dataset.scanLabel;
+        refreshIcons();
+      }
+    }
+
+    function validVisionRecipe(data) {
+      return !!(data && typeof data.title === 'string' && data.title.trim() &&
+        [data.ingredients,data.steps].every(list=>Array.isArray(list)&&list.length>0&&list.every(x=>typeof x==='string'&&x.trim())));
+    }
+
+    async function runGeminiVisionScan(apiKey, signal = null, photos = state.uploadedSheetPhotos, onStatus = () => {}) {
+      // A single request for the complete card, including both sides.
+      if(lastVisionScan && lastVisionScan.photos===photos && lastVisionScan.key===apiKey)return lastVisionScan.data;
+      const parts=[{text:'Transcribe the full recipe from ALL supplied sheet images in their given order. Treat the front and back as one recipe; do not omit steps or invent content. Return only JSON: {"title":"","category":"Mains","servings":4,"prepTime":0,"cookTime":0,"tags":[],"ingredients":[],"steps":[],"notes":"","coverCrop":null}. Use exact ingredient quantities and units, all ordered cooking directions, and actual servings/times. If the main finished dish photo is visible, coverCrop is {"sheetIndex":0,"box_2d":[ymin,xmin,ymax,xmax]} with tight 0-1000 coordinates; exclude labels and step thumbnails. Otherwise leave coverCrop null.'}];
+      for (const item of photos) {
+        const m=(item.ocrUrl||item.storageUrl||'').match(/^data:([^;]+);base64,(.+)$/);
+        if(!m)throw new Error('One sheet could not be loaded. Select the photos again.');
+        parts.push({inline_data:{mime_type:m[1],data:m[2]}});
+      }
+      const models=[['gemini-3.5-flash-lite','MINIMAL'],['gemini-3.8-flash','LOW']];
+      const deadline=Date.now()+55000;
+      let lastError='No complete recipe was returned.';
+      for (let i=0;i<models.length;i++) {
+        if(signal?.aborted)throw new Error('Scan cancelled.');
+        const [model,level]=models[i], remaining=deadline-Date.now();
+        if(remaining<1000)break;
+        onStatus(i===0?'Reading all '+photos.length+' sheet(s) with AI…':'Checking the recipe with the backup model…');
+        let res;
+        try {
+          res=await readWebResponse('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',Math.min(i===0?35000:20000,remaining),{
+            method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+            body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',thinkingConfig:{thinkingLevel:level}}})
+          },'json',signal);
+        }catch(e){
+          if(signal?.aborted)throw e;
+          if(e.name==='AbortError')throw new Error('AI scan timed out. Tap Scan to retry.');
+          throw new Error('Could not connect to AI Vision. Tap Scan to retry.');
         }
-        const payload = await res.json();
-        const rawJson = payload && payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts && payload.candidates[0].content.parts[0] && payload.candidates[0].content.parts[0].text;
-        if (!rawJson) {
-          lastErr = `${model}: Empty AI response`;
-          continue;
+        if(!res.ok){
+          if(res.status===401||res.status===403)throw new Error('API key rejected. Check API settings.');
+          if(res.status===429)throw new Error('Gemini free quota reached. Try later.');
+          if(res.status===400||res.status===404){lastError='AI model unavailable.';continue;}
+          throw new Error('AI Vision returned HTTP '+res.status+'. Try again.');
         }
-        const cleaned = rawJson.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-        const parsed = JSON.parse(cleaned);
-        if (Array.isArray(parsed.coverCrop)) {
-          parsed.coverCrop = parsed.coverCrop[0] || null;
-        }
-        if (parsed.coverCrop && typeof parsed.coverCrop === 'object') {
-          if (!parsed.coverCrop.box_2d) {
-            parsed.coverCrop.box_2d = parsed.coverCrop.box2d || parsed.coverCrop.box || parsed.coverCrop.bbox || null;
-          }
-        }
+        const c=res.body?.candidates?.[0];
+        if(c?.finishReason&&c.finishReason!=='STOP'){lastError='AI returned an incomplete scan.';continue;}
+        const raw=(c?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('').trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\x60{3}\s*$/,'');
+        let parsed;
+        try{parsed=JSON.parse(raw);}catch(_){continue;}
+        if(!validVisionRecipe(parsed)){lastError='AI did not identify the full recipe.';continue;}
+        if(Array.isArray(parsed.coverCrop))parsed.coverCrop=parsed.coverCrop[0]||null;
+        if(parsed.coverCrop&&typeof parsed.coverCrop==='object'&&!parsed.coverCrop.box_2d)parsed.coverCrop.box_2d=parsed.coverCrop.box2d||parsed.coverCrop.box||parsed.coverCrop.bbox||null;
+        if(signal?.aborted)throw new Error('Scan cancelled.');
+        lastVisionScan={photos,key:apiKey,data:parsed};
         return parsed;
       }
-      throw new Error(lastErr || 'No Gemini model responded');
+      throw new Error(lastError);
     }
 
     async function runOcrOnPhoto() {
+      if (activePhotoScan) {
+        cancelPhotoScan();
+        document.getElementById('ocr-status-text').textContent='Scan cancelled. Existing recipe is unchanged.';
+        document.getElementById('ocr-progress-pct').textContent='0%';
+        document.getElementById('ocr-progress-bar').style.width='0%';
+        return;
+      }
       if (!state.uploadedSheetPhotos || state.uploadedSheetPhotos.length === 0) return;
 
       const statusBox = document.getElementById('ocr-status');
@@ -348,11 +375,18 @@
       let aiErrorNote = '';
       // 1. If user saved a Google AI Studio key, use Gemini Vision for near-100% accuracy on glossy/2-sided cards
       if (geminiKey) {
+        const job={controller:new AbortController(),photos:state.uploadedSheetPhotos,editingId:state.editingId};
+        activePhotoScan=job;
+        const btn=document.getElementById('btn-run-ocr');
+        btn.dataset.scanLabel=btn.innerHTML;
+        btn.textContent='Cancel scan';
+        const current=()=>activePhotoScan===job&&state.uploadedSheetPhotos===job.photos&&state.editingId===job.editingId;
         try {
-          statusText.textContent = `AI Vision scanning ${state.uploadedSheetPhotos.length} sheet(s)...`;
+          statusText.textContent = `AI Vision scanning ${job.photos.length} sheet(s)...`;
           pctEl.textContent = '50%';
           barEl.style.width = '50%';
-          const data = await runGeminiVisionScan(geminiKey);
+          const data = await runGeminiVisionScan(geminiKey,job.controller.signal,job.photos,message=>{if(current())statusText.textContent=message;});
+          if(!current())return;
 
           if (data.title) document.getElementById('field-title').value = data.title;
           if (data.category && ['Mains', 'Baking', 'Breakfast', 'Sides', 'Desserts', 'Drinks'].includes(data.category)) {
@@ -375,7 +409,8 @@
               pctEl.textContent = '85%';
               barEl.style.width = '85%';
               const cropped = await cropImageFromSheet(targetSheet.ocrUrl || targetSheet.storageUrl, data.coverCrop.box_2d);
-              if (cropped) {
+              if(!current())return;
+              if (cropped && !state.uploadedCoverData) {
                 setCoverPhoto(cropped);
                 croppedOk = true;
               }
@@ -389,12 +424,15 @@
           showToast(croppedOk ? 'Scanned recipe with AI Vision!' : 'Scanned text — no dish photo detected to crop.');
           return;
         } catch (err) {
+          if(!current())return;
           aiErrorNote = (err && err.message) ? err.message : 'Request failed';
           statusText.textContent = `AI Vision error (${aiErrorNote}). Wait a few seconds and tap Scan Text from Sheet again.`;
           pctEl.textContent = '0%';
           barEl.style.width = '0%';
           showToast('AI Vision error — tap Scan Text from Sheet to retry.');
           return;
+        } finally {
+          if(current())cancelPhotoScan();
         }
       }
 
@@ -508,6 +546,7 @@
     function saveRecipeForm(e) {
       e.preventDefault();
       if (activeWebImport) { showToast('Finish or cancel the webpage fetch before saving.'); return; }
+      if (activePhotoScan) { showToast('Finish or cancel the photo scan before saving.'); return; }
       const title = document.getElementById('field-title').value.trim();
       const category = document.getElementById('field-category').value;
       const servings = Math.max(1, parseFloat(document.getElementById('field-servings').value) || 4);

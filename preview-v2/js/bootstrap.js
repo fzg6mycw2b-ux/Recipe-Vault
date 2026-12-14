@@ -40,7 +40,7 @@
 
       document.getElementById('btn-add-recipe').addEventListener('click', () => openRecipeForm(null));
       document.getElementById('btn-empty-add').addEventListener('click', () => openRecipeForm(null));
-      const closeRecipeForm = () => { cancelWebImport(); document.getElementById('modal-recipe-form').classList.add('hidden'); };
+      const closeRecipeForm = () => { cancelWebImport(); cancelPhotoScan(); document.getElementById('modal-recipe-form').classList.add('hidden'); };
       document.getElementById('btn-close-form').addEventListener('click', closeRecipeForm);
       document.getElementById('btn-cancel-form').addEventListener('click', closeRecipeForm);
       document.getElementById('recipe-form').addEventListener('submit', saveRecipeForm);
@@ -83,6 +83,7 @@
       document.getElementById('btn-save-gemini-key').addEventListener('click', saveRecipeApiSettings);
       document.getElementById('btn-fetch-url').addEventListener('click', fetchRecipeFromUrl);
       document.getElementById('btn-crop-from-sheet').addEventListener('click', async () => {
+        if(activePhotoScan){showToast('Finish the current scan first.');return;}
         if (!state.uploadedSheetPhotos || state.uploadedSheetPhotos.length === 0) {
           showToast('Upload your recipe sheet photo(s) first.');
           return;
