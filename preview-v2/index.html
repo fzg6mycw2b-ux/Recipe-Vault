@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="RecipeVault 2" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="./assets/app-icon.jpg" />
+  <link rel="icon" href="./assets/app-icon.jpg" />
+  <title>Recipe Vault 2.0 — Development Preview</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-orange-200 selection:text-orange-950">
+
+  <!-- Top Navigation -->
+  <header class="no-print sticky top-0 z-30 w-full bg-[#FAF8F5]/95 backdrop-blur border-b border-stone-200/80">
+    <div class="max-w-6xl w-full mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+      <button id="btn-home" type="button" class="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-orange-700 text-white flex items-center justify-center shadow-sm group-hover:bg-orange-800 transition-colors shrink-0">
+          <i data-lucide="book-open" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="font-bold text-base sm:text-lg tracking-tight text-stone-900 block leading-none truncate">RecipeVault</span>
+          <span class="text-[11px] text-stone-500 font-medium hidden sm:block mt-0.5">Scan, store &amp; scale your recipes</span>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
+        <button id="btn-open-shopping" type="button" aria-label="Shopping list" class="relative inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+          <i data-lucide="shopping-basket" class="w-4 h-4 text-orange-700"></i>
+          <span class="hidden sm:inline">Shopping List</span>
+          <span id="shopping-badge" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-orange-700 text-white">0</span>
+        </button>
+
+        <button id="btn-open-sync" type="button" aria-label="Cloud sync" title="Cloud Sync &amp; Shared Vaults" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-stone-400 shrink-0"></span>
+          <i data-lucide="cloud" class="w-4 h-4 text-stone-600"></i>
+          <span id="sync-status-label" class="hidden md:inline">Sync</span>
+        </button>
+
+        <button id="btn-open-backup" type="button" aria-label="Backup and restore" title="Export or Import Library" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+          <i data-lucide="download" class="w-4 h-4 text-stone-600"></i>
+          <span class="hidden md:inline">Backup</span>
+        </button>
+
+        <button id="btn-add-recipe" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-orange-700 hover:bg-orange-800 active:scale-[0.99] transition-all shadow-sm whitespace-nowrap">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span>Add<span class="hidden sm:inline"> Recipe</span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-6 py-5 sm:py-8">
+
+    <!-- LIBRARY VIEW -->
+    <section id="view-library" class="space-y-6 min-w-0">
+      <div class="library-heading">
+        <p class="library-eyebrow">RECIPE VAULT 2.0 · PREVIEW</p>
+        <h1>My recipes</h1>
+        <p class="library-subtitle">A separate test library. Import a backup to try your own recipes safely.</p>
+      </div>
+      <!-- Search + Filters -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:p-5 shadow-xs space-y-4 min-w-0">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="search-input" type="search" placeholder="Search recipes, ingredients, or tags..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-sm transition-all" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="sort-select" class="text-xs font-medium text-stone-500 whitespace-nowrap">Sort by</label>
+            <select id="sort-select" class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50/60 text-sm font-medium text-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600">
+              <option value="newest">Newest</option>
+              <option value="az">Title A–Z</option>
+              <option value="quickest">Quickest</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 flex-wrap min-w-0">
+          <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 min-w-0 max-w-full flex-1">
+            <!-- Rendered by JS -->
+          </div>
+          <span id="library-count" class="text-xs font-medium text-stone-500 whitespace-nowrap"></span>
+        </div>
+      </div>
+
+      <!-- Recipe Grid -->
+      <div id="recipe-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="library-empty" class="hidden text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-stone-300">
+        <div class="w-14 h-14 rounded-2xl bg-orange-50 text-orange-700 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="chef-hat" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-base font-semibold text-stone-900">No matching recipes found</h3>
+        <p class="text-sm text-stone-500 mt-1 max-w-md mx-auto">Try clearing your search or category filter, or upload a photo of a recipe sheet to add one.</p>
+        <div class="mt-4 flex items-center justify-center gap-2">
+          <button id="btn-reset-filters" type="button" class="px-4 py-2 rounded-xl text-sm font-medium border border-stone-200 text-stone-700 hover:bg-stone-50">Reset Filters</button>
+          <button id="btn-empty-add" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-orange-700 text-white hover:bg-orange-800">Upload Recipe Photo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETAIL & SCALER VIEW -->
+    <section id="view-detail" class="hidden space-y-6 print-full min-w-0">
+      <!-- Top Action Bar -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-3">
+        <button id="btn-back-library" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>All Recipes</span>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-wake-lock" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors" title="Prevent screen from sleeping while cooking">
+            <i data-lucide="sun" class="w-4 h-4 text-stone-500"></i>
+            <span id="wake-lock-label">Keep Screen On</span>
+          </button>
+          <button id="btn-detail-fav" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors">
+            <i data-lucide="heart" class="w-4 h-4"></i>
+            <span>Favorite</span>
+          </button>
+          <button id="btn-detail-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Print</span>
+          </button>
+          <button id="btn-detail-edit" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            <span>Edit</span>
+          </button>
+          <button id="btn-detail-delete" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 transition-colors">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Delete</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recipe Header Card -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs">
+        <div class="grid grid-cols-1 md:grid-cols-12">
+          <div class="md:col-span-5 relative bg-stone-100 min-h-[220px] md:min-h-[280px]">
+            <img id="detail-image" src="" referrerpolicy="no-referrer" alt="" class="w-full h-full object-cover max-h-[340px] md:max-h-none" />
+            <div id="detail-image-fallback" class="hidden w-full h-full min-h-[220px] flex flex-col items-center justify-center bg-gradient-to-br from-orange-50 to-amber-100 text-orange-800 p-6 text-center">
+              <i data-lucide="utensils" class="w-10 h-10 mb-2 opacity-70"></i>
+              <span class="text-xs font-medium uppercase tracking-wider opacity-75">No photo attached</span>
+            </div>
+            <div class="no-print absolute bottom-3 right-3 flex items-center gap-2">
+              <button id="btn-view-sheet" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-orange-700/90 text-white text-xs font-medium backdrop-blur hover:bg-orange-800 transition-colors inline-flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <span>View Recipe Sheet</span>
+              </button>
+              <button id="btn-zoom-image" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-stone-900/75 text-white text-xs font-medium backdrop-blur hover:bg-stone-900 transition-colors inline-flex items-center gap-1.5">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                <span>Zoom Photo</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="md:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="detail-category" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200/70"></span>
+                <span id="detail-ocr-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600">Scanned Sheet</span>
+                <a id="detail-source-link" href="" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 transition-colors"><i data-lucide="external-link" class="w-3 h-3"></i><span>Web Source</span></a>
+              </div>
+              <h1 id="detail-title" class="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight break-words"></h1>
+              <div id="detail-tags" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 pt-4 border-t border-stone-100">
+              <div class="bg-stone-50 rounded-xl p-3">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Prep Time</span>
+                <span id="detail-prep" class="text-sm sm:text-base font-bold text-stone-900 mt-0.5 block"></span>
+              </div>
+              <div class="bg-stone-50 rounded-xl p-3">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Cook Time</span>
+                <span id="detail-cook" class="text-sm sm:text-base font-bold text-stone-900 mt-0.5 block"></span>
+              </div>
+              <div class="bg-orange-50/80 rounded-xl p-3 border border-orange-200/60">
+                <span class="text-[11px] uppercase tracking-wider text-orange-800 font-semibold block">Base Yield</span>
+                <span id="detail-base-servings" class="text-sm sm:text-base font-bold text-orange-950 mt-0.5 block"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portion Scaler Bar -->
+      <div class="no-print bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-orange-700"></i>
+              <span class="font-semibold text-stone-900 text-sm sm:text-base">Adjust Portions:</span>
+            </div>
+
+            <div class="inline-flex items-center rounded-xl border border-stone-200 bg-stone-50 p-1">
+              <button id="btn-servings-minus" type="button" aria-label="Decrease servings" class="w-8 h-8 rounded-lg flex items-center justify-center text-stone-700 hover:bg-white hover:shadow-xs transition-all font-bold text-lg">−</button>
+              <input id="input-target-servings" type="number" min="0.25" step="0.5" class="w-14 text-center bg-transparent font-bold text-stone-900 text-base focus:outline-none" />
+              <button id="btn-servings-plus" type="button" aria-label="Increase servings" class="w-8 h-8 rounded-lg flex items-center justify-center text-stone-700 hover:bg-white hover:shadow-xs transition-all font-bold text-lg">+</button>
+            </div>
+            <span id="scale-ratio-label" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-orange-800">1× original</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center rounded-xl bg-stone-100 p-1 text-xs font-semibold">
+              <button type="button" data-mult="0.5" class="mult-btn px-2.5 py-1.5 rounded-lg text-stone-700 hover:bg-white transition-all">½×</button>
+              <button type="button" data-mult="1" class="mult-btn px-2.5 py-1.5 rounded-lg text-stone-700 hover:bg-white transition-all">1×</button>
+              <button type="button" data-mult="1.5" class="mult-btn px-2.5 py-1.5 rounded-lg text-stone-700 hover:bg-white transition-all">1.5×</button>
+              <button type="button" data-mult="2" class="mult-btn px-2.5 py-1.5 rounded-lg text-stone-700 hover:bg-white transition-all">2×</button>
+              <button type="button" data-mult="3" class="mult-btn px-2.5 py-1.5 rounded-lg text-stone-700 hover:bg-white transition-all">3×</button>
+            </div>
+
+            <button id="btn-toggle-format" type="button" class="px-3 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition-colors">
+              Fractions: On
+            </button>
+
+            <button id="btn-toggle-units" type="button" class="px-3 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition-colors">
+              Units: Original
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ingredients + Instructions Two-Column -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Ingredients -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 shadow-xs space-y-4 self-start">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-stone-900 flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-5 h-5 text-orange-700"></i>
+              <span>Ingredients</span>
+            </h2>
+            <button id="btn-add-to-shopping" type="button" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add to Shopping List</span>
+            </button>
+          </div>
+
+          <ul id="detail-ingredients" class="divide-y divide-stone-100">
+            <!-- Rendered by JS -->
+          </ul>
+        </div>
+
+        <!-- Instructions & Notes -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-lg font-bold text-stone-900 flex items-center gap-2">
+                <i data-lucide="flame" class="w-5 h-5 text-orange-700"></i>
+                <span>Instructions</span>
+              </h2>
+              <button id="btn-quick-timer" type="button" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 transition-colors">
+                <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                <span>Start Timer</span>
+              </button>
+            </div>
+
+            <div id="cooking-controls" class="no-print cooking-controls">
+              <div class="cooking-control-row">
+                <div class="cooking-mode-switch" role="group" aria-label="Instruction view">
+                  <button id="btn-steps-overview" type="button" aria-pressed="true">Overview</button>
+                  <button id="btn-steps-cooking" type="button" aria-pressed="false">Cooking</button>
+                </div>
+                <span id="cooking-progress-label" aria-live="polite" class="cooking-progress-label">0 of 0 done</span>
+              </div>
+              <div id="cooking-progress-track" class="cooking-progress-track" role="progressbar" aria-label="Completed instructions" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="cooking-progress-fill"></div>
+              </div>
+            </div>
+            <button id="btn-cooking-completed" type="button" class="no-print cooking-completed-toggle hidden" aria-expanded="false" aria-controls="detail-steps"></button>
+            <ol id="detail-steps" class="recipe-steps">
+              <!-- Rendered by JS -->
+            </ol>
+            <p id="cooking-finished" class="no-print cooking-finished hidden" role="status">All steps completed. Enjoy your meal!</p>
+          </div>
+
+          <div id="detail-notes-card" class="hidden bg-amber-50/60 rounded-2xl border border-amber-200/80 p-5 space-y-2">
+            <h3 class="text-sm font-bold text-amber-950 flex items-center gap-1.5">
+              <i data-lucide="sticky-note" class="w-4 h-4 text-amber-700"></i>
+              <span>Notes</span>
+            </h3>
+            <p id="detail-notes" class="text-sm text-amber-900 whitespace-pre-line leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADD / EDIT RECIPE MODAL (With Photo Upload & OCR) -->
+  <div id="modal-recipe-form" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden my-auto min-h-0">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
+        <h2 id="form-modal-title" class="text-lg font-bold text-stone-900">Add Recipe from Sheet Photo</h2>
+        <button id="btn-close-form" type="button" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-200/70 hover:text-stone-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="recipe-form" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Webpage Import + Photo Upload & OCR -->
+        <div class="lg:col-span-5 space-y-4 min-w-0">
+          <div class="rounded-2xl border border-stone-200 bg-stone-50/80 p-3.5 space-y-2.5">
+            <label for="field-import-url" class="block text-xs font-semibold uppercase tracking-wider text-stone-600">Import from Webpage URL</label>
+            <div class="flex gap-2">
+              <input id="field-import-url" type="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://example.com/recipe..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600" />
+              <button id="btn-fetch-url" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-900 text-white hover:bg-stone-800 whitespace-nowrap transition-colors">Fetch</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <button id="btn-show-recipe-paste" type="button" class="text-xs font-semibold text-orange-700 underline">Paste recipe card instead</button>
+              <a id="open-import-source" target="_blank" rel="noopener noreferrer" class="hidden text-xs font-semibold text-orange-700 underline">Open original recipe</a>
+            </div>
+            <label class="flex items-start gap-2 text-xs text-stone-600"><input id="allow-gemini-url" type="checkbox" class="mt-0.5"> <span>Try Gemini if direct fetch fails (only enable with your existing free-tier key; no billing required).</span></label>
+            <p id="url-import-status" class="hidden text-xs leading-relaxed"></p>
+
+          </div>
+
+          <!-- 2. Recipe Sheet Photos (for OCR Scanning - supports 2-sided sheets) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500">Recipe Sheet Photos (1 or 2 Sides)</label>
+              <span id="sheet-count-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">0 sheets</span>
+            </div>
+            <label for="photo-input" id="dropzone" class="block relative border-2 border-dashed border-stone-300 rounded-2xl p-3 text-center bg-stone-50 hover:bg-orange-50/40 hover:border-orange-400 transition-colors cursor-pointer">
+              <input id="photo-input" type="file" accept="image/*" multiple class="sr-only" />
+              <div id="dropzone-placeholder" class="py-3 space-y-1">
+                <div class="w-9 h-9 rounded-xl bg-stone-200 text-stone-700 flex items-center justify-center mx-auto">
+                  <i data-lucide="file-text" class="w-4 h-4"></i>
+                </div>
+                <p class="text-xs font-semibold text-stone-800">Upload 1 or 2 recipe sheet photos</p>
+                <p class="text-[11px] text-stone-500">Select front &amp; back together, or add a second side</p>
+              </div>
+              <div id="photo-preview" class="hidden grid grid-cols-2 gap-2.5 text-left"></div>
+            </label>
+
+            <div id="photo-actions" class="hidden space-y-2">
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-run-ocr" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-orange-700 text-white hover:bg-orange-800 transition-colors">
+                  <i data-lucide="scan-text" class="w-4 h-4"></i>
+                  <span>Scan Text from Sheet</span>
+                </button>
+                <button id="btn-add-more-photo" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold border border-orange-200 bg-orange-50 text-orange-800 hover:bg-orange-100 transition-colors">
+                  + Add Side
+                </button>
+                <button id="btn-remove-photo" type="button" class="px-3 py-2 rounded-xl text-xs font-medium border border-stone-200 text-stone-600 hover:bg-stone-100">
+                  Clear
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-1">
+                <span id="ai-scan-status-label" class="text-[11px] text-stone-500">Using basic browser OCR (works best on plain text)</span>
+                <button id="btn-toggle-gemini-key" type="button" class="text-[11px] font-semibold text-orange-700 hover:underline whitespace-nowrap">Enable AI Vision Scan</button>
+              </div>
+              <div id="gemini-key-box" class="hidden rounded-xl border border-orange-200 bg-orange-50/70 p-2.5 space-y-1.5">
+                <label for="field-gemini-key" class="block text-[11px] font-medium text-stone-700">Free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-orange-700 underline">Google AI Studio Key</a> for near-100% accuracy on glossy/2-sided recipe cards:</label>
+                <div class="flex gap-1.5">
+                  <input id="field-gemini-key" type="password" placeholder="AIza..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-orange-600/20" />
+                  <button id="btn-save-gemini-key" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-700 text-white hover:bg-orange-800 whitespace-nowrap">Save &amp; Scan</button>
+                </div>
+              </div>
+            </div>
+
+          <div id="ocr-status" class="hidden rounded-xl bg-stone-100 p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-medium text-stone-700">
+              <span id="ocr-status-text">Scanning recipe text...</span>
+              <span id="ocr-progress-pct">0%</span>
+            </div>
+            <div class="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
+              <div id="ocr-progress-bar" class="h-full bg-orange-600 transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          </div>
+
+          <!-- 1. Dish Cover Photo -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500">Dish Cover Photo (Optional)</label>
+            <label for="cover-photo-input" id="cover-dropzone" class="block relative border-2 border-dashed border-stone-300 rounded-2xl p-3 text-center bg-stone-50 hover:bg-orange-50/40 hover:border-orange-400 transition-colors cursor-pointer">
+              <input id="cover-photo-input" type="file" accept="image/*" class="sr-only" />
+              <div id="cover-placeholder" class="py-3 space-y-1">
+                <div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center mx-auto">
+                  <i data-lucide="image" class="w-4 h-4"></i>
+                </div>
+                <p class="text-xs font-semibold text-stone-800">Upload dish cover photo</p>
+                <p class="text-[11px] text-stone-500">Shown on your recipe card</p>
+              </div>
+              <img id="cover-preview" src="" referrerpolicy="no-referrer" alt="Dish cover preview" class="hidden w-full max-h-44 object-cover rounded-xl mx-auto" />
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-crop-from-sheet" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-800 hover:bg-stone-200 transition-colors">
+                <i data-lucide="crop" class="w-3.5 h-3.5 text-orange-700"></i>
+                <span>Crop Dish Photo from Sheet</span>
+              </button>
+              <button id="btn-remove-cover" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-medium border border-stone-200 text-stone-600 hover:bg-stone-100">
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div id="raw-ocr-box" class="hidden space-y-1.5"><label class="flex items-center gap-2 text-xs text-stone-600"><input id="paste-card-mode" type="checkbox"> Pasting a website recipe card (Ingredients and Instructions)</label>
+            <div class="flex items-center justify-between">
+              <label for="raw-ocr-text" class="text-xs font-semibold text-stone-600">Scanned / Pasted Raw Text</label>
+              <button id="btn-reparse-ocr" type="button" class="text-xs font-semibold text-orange-700 hover:underline">Auto-Fill Fields</button>
+            </div>
+            <textarea id="raw-ocr-text" rows="5" placeholder="Paste recipe text here if a webpage blocks auto-reading..." class="w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-xs text-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-600/20"></textarea>
+          </div>
+        </div>
+
+        <!-- Right: Structured Fields -->
+        <div class="lg:col-span-7 space-y-4 min-w-0">
+          <div>
+            <label for="field-title" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Recipe Title *</label>
+            <input id="field-title" type="text" required placeholder="e.g., Grandma's Banana Bread" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600" />
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="col-span-2 sm:col-span-1">
+              <label for="field-category" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Category</label>
+              <select id="field-category" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-600/20">
+                <option value="Mains">Mains</option>
+                <option value="Baking">Baking</option>
+                <option value="Breakfast">Breakfast</option>
+                <option value="Sides">Sides</option>
+                <option value="Desserts">Desserts</option>
+                <option value="Drinks">Drinks</option>
+              </select>
+            </div>
+            <div>
+              <label for="field-servings" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Servings *</label>
+              <input id="field-servings" type="number" min="1" step="1" value="4" required class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20" />
+            </div>
+            <div>
+              <label for="field-prep" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Prep (min)</label>
+              <input id="field-prep" type="number" min="0" value="15" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20" />
+            </div>
+            <div>
+              <label for="field-cook" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Cook (min)</label>
+              <input id="field-cook" type="number" min="0" value="25" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20" />
+            </div>
+          </div>
+
+          <div>
+            <label for="field-tags" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Tags (comma separated)</label>
+            <input id="field-tags" type="text" placeholder="e.g., weeknight, vegetarian, family favorite" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20" />
+          </div>
+
+          <div>
+            <label for="field-ingredients" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Ingredients (one per line — start with quantity &amp; unit for auto-scaling) *</label>
+            <textarea id="field-ingredients" rows="6" required placeholder="2 cups all-purpose flour&#10;1/2 tsp baking soda&#10;1 1/2 lbs chicken thighs&#10;3 tbsp olive oil" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-orange-600/20"></textarea>
+          </div>
+
+          <div>
+            <label for="field-steps" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Instructions (one step per line) *</label>
+            <textarea id="field-steps" rows="6" required placeholder="Preheat oven to 375°F.&#10;Whisk dry ingredients in a large bowl.&#10;Bake for 25 minutes until golden brown." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20"></textarea>
+          </div>
+
+          <div>
+            <label for="field-notes" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Notes (optional)</label>
+            <textarea id="field-notes" rows="2" placeholder="Storage tips, substitutions, or source..." class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20"></textarea>
+          </div>
+        </div>
+      </form>
+
+      <div class="px-5 py-3.5 border-t border-stone-200 bg-stone-50/70 flex items-center justify-end gap-2.5">
+        <button id="btn-cancel-form" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-100">Cancel</button>
+        <button id="btn-submit-form" type="submit" form="recipe-form" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-orange-700 hover:bg-orange-800 shadow-xs">Save Recipe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHOPPING LIST DRAWER -->
+  <div id="modal-shopping" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shopping-basket" class="w-5 h-5 text-orange-700"></i>
+          <h2 class="text-lg font-bold text-stone-900">Shopping List</h2>
+        </div>
+        <button id="btn-close-shopping" type="button" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="shopping-items" class="flex-1 overflow-y-auto p-5 space-y-2">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="p-4 border-t border-stone-200 bg-stone-50 space-y-2">
+        <div class="flex gap-2">
+          <button id="btn-copy-shopping" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200 text-stone-700 hover:bg-stone-100">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy List</span>
+          </button>
+          <button id="btn-clear-checked-shopping" type="button" class="flex-1 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200 text-stone-700 hover:bg-stone-100">
+            Clear Checked
+          </button>
+          <button id="btn-clear-all-shopping" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100">
+            Clear All
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKUP / IMPORT MODAL -->
+  <div id="modal-backup" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-stone-900">Library Backup &amp; Restore</h2>
+        <button id="btn-close-backup" type="button" class="p-1 rounded-lg text-stone-500 hover:bg-stone-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-stone-600">Your recipes and sheet photos are saved locally in this browser. Export a JSON backup file anytime to keep a permanent copy or move to another device.</p>
+      <div class="space-y-2.5 pt-1">
+        <button id="btn-export-json" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-orange-700 text-white hover:bg-orange-800">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download Library Backup (.json)</span>
+        </button>
+        <label class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-stone-100 text-stone-800 hover:bg-stone-200 cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Restore / Merge from Backup (.json)</span>
+          <input id="import-json-input" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOUD SYNC & VAULTS MODAL -->
+  <div id="modal-sync" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-orange-700"></i>
+          <h2 class="text-lg font-bold text-stone-900">Cloud Sync &amp; Vaults</h2>
+        </div>
+        <button id="btn-close-sync" type="button" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div id="sync-modal-status" class="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-700 flex items-center justify-between gap-2">
+          <span>Status: <strong id="sync-modal-status-text">Local Only (not syncing)</strong></span>
+          <span id="sync-modal-last-time" class="text-stone-500"></span>
+        </div>
+
+        <p class="text-xs text-stone-600 leading-relaxed">
+          Use the same <strong>Vault Code</strong> on multiple devices to share a live library (e.g. with your partner). Give someone else a <strong>different Vault Code</strong> (or leave Sync off) for a completely independent library.
+        </p>
+
+        <div>
+          <label for="sync-db-url" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Firebase Database URL</label>
+          <input id="sync-db-url" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600" />
+        </div>
+
+        <div>
+          <label for="sync-vault-id" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Vault Code</label>
+          <div class="flex gap-2">
+            <input id="sync-vault-id" type="text" placeholder="e.g. our-kitchen or moms-recipes" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600" />
+            <button id="btn-gen-vault" type="button" title="Generate random Vault Code" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap">
+              Random
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <label class="flex items-center gap-2 text-xs text-stone-700 cursor-pointer">
+            <input id="sync-seed-empty" type="checkbox" checked class="w-4 h-4 rounded border-stone-300 text-orange-700 focus:ring-orange-600" />
+            <span>Upload my current recipes if this vault is empty</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-stone-700 cursor-pointer">
+            <input id="sync-shopping-toggle" type="checkbox" checked class="w-4 h-4 rounded border-stone-300 text-orange-700 focus:ring-orange-600" />
+            <span>Also sync Shopping List with this vault</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <button id="btn-sync-connect" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-orange-700 text-white hover:bg-orange-800">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Save &amp; Sync</span>
+          </button>
+          <button id="btn-sync-copy-link" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-stone-100 text-stone-800 hover:bg-stone-200">
+            <i data-lucide="link" class="w-4 h-4"></i>
+            <span>Copy Share Link</span>
+          </button>
+          <button id="btn-sync-now" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-stone-200 text-stone-700 hover:bg-stone-50">
+            <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
+            <span>Sync Now</span>
+          </button>
+          <button id="btn-sync-push-local" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-stone-200 text-stone-700 hover:bg-stone-50">
+            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+            <span>Push Local Recipes to Vault</span>
+          </button>
+        </div>
+
+        <button id="btn-sync-disconnect" type="button" class="hidden w-full px-4 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100">
+          Disconnect Cloud Sync (Keep Local Copy)
+        </button>
+
+        <details class="rounded-xl border border-stone-200 bg-stone-50/70 p-3 text-xs text-stone-600">
+          <summary class="font-semibold text-stone-800 cursor-pointer">2-Minute Free Firebase Setup Guide</summary>
+          <ol class="list-decimal list-inside space-y-1.5 mt-2 leading-relaxed">
+            <li>Go to <strong>console.firebase.google.com</strong> and create a free project.</li>
+            <li>Open <strong>Build &rarr; Realtime Database</strong> and click <strong>Create Database</strong>.</li>
+            <li>Use a separate test database. Configure restrictive access rules for your own vault under <code>/vaults-v2/$vaultId</code>; never enable public production access.</li>
+            <li>Copy the database URL (looks like <code>https://...-rtdb.firebaseio.com</code>) and paste it above.</li>
+            <li>Enter a Vault Code (e.g. <code>our-kitchen</code>), click <strong>Save &amp; Sync</strong>, then use <strong>Copy Share Link</strong> to send it to your partner—or use a different code like <code>moms-kitchen</code> for an independent library!</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div id="modal-delete" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-sm p-6 space-y-4">
+      <h3 class="text-lg font-bold text-stone-900">Delete this recipe?</h3>
+      <p id="delete-modal-text" class="text-sm text-stone-600"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-medium border border-stone-200 text-stone-700 hover:bg-stone-50">Cancel</button>
+        <button id="btn-confirm-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX -->
+  <div id="modal-lightbox" class="hidden fixed inset-0 z-50 bg-stone-950/90 flex flex-col items-center justify-center p-4 gap-3">
+    <button id="btn-close-lightbox" type="button" class="absolute top-4 right-4 p-2 rounded-full bg-white/15 text-white hover:bg-white/25">
+      <i data-lucide="x" class="w-6 h-6"></i>
+    </button>
+    <div id="lightbox-tabs" class="hidden flex items-center gap-2 bg-white/10 backdrop-blur px-2 py-1.5 rounded-full"></div>
+    <img id="lightbox-img" src="" referrerpolicy="no-referrer" alt="Full recipe sheet" class="max-w-full max-h-[82vh] object-contain rounded-xl shadow-2xl" />
+  </div>
+
+  <!-- FLOATING KITCHEN TIMER WIDGET -->
+  <div id="timer-widget" class="no-print hidden fixed bottom-5 right-5 z-40 bg-stone-900 text-white rounded-2xl shadow-xl border border-stone-700 p-4 w-64 space-y-3">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-1.5 text-xs font-semibold text-orange-400 uppercase tracking-wider">
+        <i data-lucide="timer" class="w-4 h-4"></i>
+        <span id="timer-label">Kitchen Timer</span>
+      </div>
+      <button id="btn-timer-close" type="button" class="text-stone-400 hover:text-white">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="timer-display" class="text-3xl font-mono font-bold tracking-tight text-center">00:00</div>
+    <div class="flex items-center justify-center gap-2">
+      <button id="btn-timer-toggle" type="button" class="px-3.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-semibold">Pause</button>
+      <button id="btn-timer-add1m" type="button" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-semibold">+1m</button>
+      <button id="btn-timer-reset" type="button" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-semibold">Reset</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="no-print hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-stone-900 text-white text-sm font-medium shadow-lg"></div>
+
+  <script defer src="./js/state.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/sync.js"></script>
+  <script defer src="./js/scaling.js"></script>
+  <script defer src="./js/ocr-text.js"></script>
+  <script defer src="./js/recipe-card-text.js"></script>
+  <script defer src="./js/web-import.js"></script>
+  <script defer src="./js/photo-scan-helpers.js"></script>
+  <script defer src="./js/library.js"></script>
+  <script defer src="./js/cooking.js"></script>
+  <script defer src="./js/recipe-form.js"></script>
+  <script defer src="./js/recipe-actions.js"></script>
+  <script defer src="./js/shopping.js"></script>
+  <script defer src="./js/timer.js"></script>
+  <script defer src="./js/backup.js"></script>
+  <script defer src="./js/utils.js"></script>
+  <script defer src="./js/bootstrap.js"></script>
+  
+</body>
+</html>
