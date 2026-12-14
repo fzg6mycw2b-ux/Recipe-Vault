@@ -1,8 +1,9 @@
     // ---------- ADD / EDIT / OCR MODAL ----------
     function openRecipeForm(recipeId = null) {
       cancelWebImport();
-      document.getElementById('paste-card-mode').checked = false;
-      document.getElementById('open-import-source').classList.add('hidden');
+      webImportNeedsKey=false;
+      document.getElementById('gemini-key-box').classList.add('hidden');
+      document.getElementById('field-gemini-key').value='';
       state.editingId = recipeId;
       const modal = document.getElementById('modal-recipe-form');
       const titleEl = document.getElementById('form-modal-title');
@@ -31,7 +32,7 @@
         setCoverPhoto(r.image || '');
         setFormPhotos(getRecipeSheetImages(r).map(d => ({ storageUrl: d, ocrUrl: d })));
       } else {
-        titleEl.textContent = 'Add Recipe from Sheet Photo';
+        titleEl.textContent = 'Add Recipe';
         document.getElementById('recipe-form').reset();
         document.getElementById('field-servings').value = 4;
         document.getElementById('field-prep').value = 15;
@@ -41,6 +42,7 @@
       }
 
       updateAiScanStatusUi();
+      refreshWebKeyStatus();
       modal.classList.remove('hidden');
       refreshIcons();
     }
@@ -471,7 +473,7 @@
 
         if (!confidentLinesTotal || !hasUsefulParse) {
           statusText.textContent = 'Glossy/multi-column card was too noisy for basic OCR — tap "Enable AI Vision Scan" above for instant accurate reading, or type/edit below.';
-          document.getElementById('gemini-key-box').classList.remove('hidden');
+          showWebApiSettings(false,true);
           showToast('Basic OCR could not read this card cleanly — try AI Vision Scan.');
         } else {
           applyParsedOcr(combinedText);
