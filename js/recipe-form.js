@@ -400,7 +400,7 @@
 
       // 2. Fallback: Local Tesseract.js OCR with confidence filtering
       if (typeof Tesseract === 'undefined') {
-        showToast('OCR engine unavailable offline — type or paste recipe details on the right.');
+        showToast('OCR engine unavailable offline. Retry the scan when connected.');
         return;
       }
 

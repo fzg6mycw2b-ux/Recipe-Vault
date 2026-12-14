@@ -123,7 +123,7 @@
       document.getElementById('btn-reparse-ocr').addEventListener('click', async () => {
         const rawText = document.getElementById('raw-ocr-text').value.trim();
         if (!rawText) {
-          showToast('Paste recipe text first.');
+          showToast('No scanned text to review.');
           return;
         }
         let geminiKey = '';

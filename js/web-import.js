@@ -1,4 +1,4 @@
-// Static browser importer: deterministic HTML first, automatic grounded Gemini after one-time setup.
+// Static importer: verified Gemini URL context first when configured; no-key direct fetch otherwise.
 async function readWebResponse(url, ms, options = {}, kind = 'text', parentSignal = null) {
   const ctrl = new AbortController();
   let timer, rejectAbort;
@@ -245,27 +245,29 @@ async function fetchRecipeFromUrl() {
   const current=()=>activeWebImport===job&&job.editingId===state.editingId;
   const btn=document.getElementById('btn-fetch-url');
   btn.textContent='Cancel fetch';btn.disabled=false;
-  webImportStatus('Checking for structured recipe data…');
+  const key=approvedWebKey();
+  webImportStatus(key?'Retrieving your recipe…':'Checking recipe availability…');
   let data=null, detail='';
   try {
-    try {
-      const res=await readWebResponse(url.href,5000,{credentials:'omit',referrerPolicy:'no-referrer'},'text',job.controller.signal);
-      if (res.ok) data=extractStaticRecipe(res.body,res.url||url.href);
-      else detail='Website returned HTTP '+res.status+'.';
-    } catch (_) { detail='The browser could not read the website (cross-origin restriction or connection failure).'; }
-    if (!current()) return;
-    if (!data) {
-      const key=approvedWebKey();
-      if (!key) {
-        webImportStatus('This website needs the automatic URL reader. Set up your existing free-tier API key once, then tap Save & retry import.','amber');
-        showWebApiSettings(true,true);
-        return;
-      }
-      webImportStatus('Retrieving the recipe automatically…');
+    // Real-device testing confirmed URL context works when direct browser
+    // access is blocked. Use it first after one-time free-tier setup.
+    if (key) {
       try { data=await importUsingGemini(url.href,key,job.controller.signal); }
       catch (e) {
         detail=e.name==='AbortError'?'The recipe reader timed out.':e.message;
         if (current() && /rejected the key|free-tier access/.test(detail)) showWebApiSettings(true,true);
+      }
+    } else {
+      // A no-key direct attempt is free and useful on CORS-enabled sites.
+      try {
+        const res=await readWebResponse(url.href,5000,{credentials:'omit',referrerPolicy:'no-referrer'},'text',job.controller.signal);
+        if (res.ok) data=extractStaticRecipe(res.body,res.url||url.href);
+      } catch (_) {}
+      if (!current()) return;
+      if (!data) {
+        webImportStatus('Set up your free-tier API key once to automatically import recipes from this site.','amber');
+        showWebApiSettings(true,true);
+        return;
       }
     }
     if (!current()) return;
@@ -275,7 +277,7 @@ async function fetchRecipeFromUrl() {
     }
     webImportNeedsKey=false;
     applyImportedRecipe(data,data.sourceUrl||url.href);
-    webImportStatus('Imported using '+data.method+'. Review the recipe and tap Save.','emerald');
+    webImportStatus('Recipe imported! Review the details and tap Save Recipe.','emerald');
     showToast('Recipe card imported!');
   } finally {
     if (current()) { activeWebImport=null; resetWebImportButton(); }
