@@ -11,3 +11,6 @@ Restores thumbnail metadata fallback (one anonymous Microlink request only if so
 
 ## Preview 2.0.5
 Replaces Overview/Cooking tabs with one active instruction card, compact numbered jump strip, expandable bounded outline, progress, previous/complete/next controls, step timers, and complete print-only instructions. Recipe text and storage schema are unchanged. Completion tracking stays in the current recipe session as before.
+
+## Preview 2.0.6
+Suppress accidental double-tap zoom across the app via CSS touch-action: manipulation, preserving scrolling and pinch zoom. No recipe or import changes. Actual iOS verification remains necessary.

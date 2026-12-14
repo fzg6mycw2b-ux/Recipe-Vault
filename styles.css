@@ -103,3 +103,7 @@
       body { background: #fff !important; }
       .print-full { max-width: 100% !important; box-shadow: none !important; border: none !important; }
     }
+
+/* Prevent iOS double-tap zoom on text, controls and nested scroll containers.
+   Keep normal scrolling and accessibility pinch-to-zoom enabled. */
+html, body, body * { touch-action: manipulation; }
