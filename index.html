@@ -33,6 +33,40 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* RecipeVault polish: warm editorial palette, readable cooking view, mobile tap targets. */
+    :root { --paper: #fffefa; --ink: #29241f; --accent: #b74722; }
+    body { background: #f8f5ef; }
+    header.no-print { padding-top: env(safe-area-inset-top, 0px); background: rgba(248,245,239,.96); }
+    .library-heading { padding: 8px 2px 0; }
+    .library-eyebrow { color: #9a451f; font-size: .67rem; font-weight: 750; letter-spacing: .17em; }
+    .library-heading h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; font-size: clamp(2.25rem, 5vw, 3.3rem); line-height: 1.12; letter-spacing: -.045em; margin: 6px 0; color: #29241f; }
+    .library-subtitle { color: #74675b; font-size: .9rem; line-height: 1.5; }
+    #view-library > div:nth-child(2) { border-color: #e9e1d5; border-radius: 20px; box-shadow: 0 4px 18px rgba(59,43,29,.035); }
+    #recipe-grid { gap: 18px; }
+    #recipe-grid article { border-color: #e8e0d5; border-radius: 20px; box-shadow: 0 4px 14px rgba(59,43,29,.055); background: var(--paper); }
+    #recipe-grid article:hover { box-shadow: 0 8px 22px rgba(59,43,29,.10); }
+    #recipe-grid article h3 { font-size: 1.06rem; letter-spacing: -.02em; line-height: 1.35; }
+    #recipe-grid .fav-card-btn { width: 40px; height: 40px; }
+    #category-pills button { min-height: 36px; }
+    #detail-title { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; letter-spacing: -.035em; line-height: 1.15; }
+    #detail-ingredients li > span, #detail-steps li p { font-size: .98rem; line-height: 1.65; }
+    #detail-ingredients input[type="checkbox"], #shopping-items input[type="checkbox"] { accent-color: #b74722; width: 20px; height: 20px; flex-shrink: 0; }
+    #detail-steps li { padding: 16px; }
+    button:focus-visible, a:focus-visible, #recipe-grid article:focus-visible { outline: 2px solid #b74722; outline-offset: 3px; }
+    #timer-widget { bottom: max(16px, env(safe-area-inset-bottom, 0px)); right: 16px; max-width: calc(100vw - 32px); }
+    #toast { bottom: max(20px, env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 24px); text-align: center; }
+    @media (max-width: 639px) {
+      main { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+      header button:not(#btn-home) { min-height: 40px; }
+      #search-input, #sort-select, #input-target-servings, input[type="text"], input[type="number"], input[type="url"], textarea, select { font-size: 16px; }
+      #category-pills { flex-basis: 100%; }
+      #recipe-grid article > div:first-child { aspect-ratio: 16 / 10; }
+      #view-detail > div:first-child button { min-height: 40px; }
+      #modal-recipe-form { padding: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; }
@@ -56,19 +90,19 @@
       </button>
 
       <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
-        <button id="btn-open-shopping" type="button" class="relative inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+        <button id="btn-open-shopping" type="button" aria-label="Shopping list" class="relative inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
           <i data-lucide="shopping-basket" class="w-4 h-4 text-orange-700"></i>
           <span class="hidden sm:inline">Shopping List</span>
           <span id="shopping-badge" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-orange-700 text-white">0</span>
         </button>
 
-        <button id="btn-open-sync" type="button" title="Cloud Sync &amp; Shared Vaults" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+        <button id="btn-open-sync" type="button" aria-label="Cloud sync" title="Cloud Sync &amp; Shared Vaults" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
           <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-stone-400 shrink-0"></span>
           <i data-lucide="cloud" class="w-4 h-4 text-stone-600"></i>
           <span id="sync-status-label" class="hidden md:inline">Sync</span>
         </button>
 
-        <button id="btn-open-backup" type="button" title="Export or Import Library" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
+        <button id="btn-open-backup" type="button" aria-label="Backup and restore" title="Export or Import Library" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition-colors shadow-xs">
           <i data-lucide="download" class="w-4 h-4 text-stone-600"></i>
           <span class="hidden md:inline">Backup</span>
         </button>
@@ -86,6 +120,11 @@
 
     <!-- LIBRARY VIEW -->
     <section id="view-library" class="space-y-6 min-w-0">
+      <div class="library-heading">
+        <p class="library-eyebrow">YOUR PERSONAL COOKBOOK</p>
+        <h1>My recipes</h1>
+        <p class="library-subtitle">Everything you love to cook, in one place.</p>
+      </div>
       <!-- Search + Filters -->
       <div class="bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:p-5 shadow-xs space-y-4 min-w-0">
         <div class="flex flex-col sm:flex-row gap-3">
@@ -802,6 +841,7 @@
       wakeLock: null,
       timerSecondsLeft: 0,
       timerInitialSeconds: 0,
+      timerDeadline: 0,
       timerRunning: false,
       timerInterval: null,
       tombstones: {},
@@ -907,7 +947,7 @@
         if (parsed === undefined && fallbackRecipeKey === null) {
           // If switching into a brand new vault with no local vault cache yet, stay undefined so starter recipes or cloud sync can populate
         }
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           state.recipes = parsed.map(r => ({
             ...r,
             ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(stripLeadingMarkers).filter(Boolean) : []
@@ -919,7 +959,7 @@
         try {
           const raw = localStorage.getItem(recipeKey) || (fallbackRecipeKey ? localStorage.getItem(fallbackRecipeKey) : null);
           const parsed = raw ? JSON.parse(raw) : null;
-          state.recipes = (Array.isArray(parsed) && parsed.length > 0)
+          state.recipes = Array.isArray(parsed)
             ? parsed.map(r => ({ ...r, ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(stripLeadingMarkers).filter(Boolean) : [] }))
             : structuredClone(STARTER_RECIPES);
         } catch (err) {
@@ -1293,33 +1333,24 @@
     // ---------- FRACTION & UNIT SCALING ENGINE ----------
     const UNICODE_FRACS = {
       '⅛': 0.125, '¼': 0.25, '⅓': 1 / 3, '⅜': 0.375,
-      '½': 0.5, '⅝': 0.625, '⅔': 2 / 3, '¾': 0.75, '⅞': 0.875
+      '½': 0.5, '⅝': 0.625, '⅔': 2 / 3, '¾': 0.75, '⅞': 0.875,
+      '⅙': 1 / 6, '⅚': 5 / 6, '⅕': 0.2, '⅖': 0.4, '⅗': 0.6, '⅘': 0.8
     };
 
     const NICE_FRACTIONS = [
       [0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.375, '⅜'],
-      [0.5, '½'], [0.625, '⅝'], [2 / 3, '⅔'], [0.75, '¾'], [0.875, '⅞']
+      [0.5, '½'], [0.625, '⅝'], [2 / 3, '⅔'], [0.75, '¾'], [0.875, '⅞'],
+      [1 / 6, '⅙'], [5 / 6, '⅚'], [0.2, '⅕'], [0.4, '⅖'], [0.6, '⅗'], [0.8, '⅘']
     ];
 
     function parseNumberToken(tok) {
-      if (!tok) return NaN;
-      let s = tok.trim();
-      for (const [u, val] of Object.entries(UNICODE_FRACS)) {
-        if (s === u) return val;
-        if (s.endsWith(u)) {
-          const whole = parseFloat(s.slice(0, -1));
-          if (!isNaN(whole)) return whole + val;
-        }
-      }
-      if (s.includes('/')) {
-        const parts = s.split('/');
-        if (parts.length === 2) {
-          const n = parseFloat(parts[0]);
-          const d = parseFloat(parts[1]);
-          if (!isNaN(n) && !isNaN(d) && d !== 0) return n / d;
-        }
-      }
-      return parseFloat(s);
+      const s = String(tok || '').trim();
+      const unicode = s.match(/^(\d+)?\s*([⅛¼⅓⅜½⅝⅔¾⅞⅙⅚⅕⅖⅗⅘])$/);
+      if (unicode) return Number(unicode[1] || 0) + UNICODE_FRACS[unicode[2]];
+      const frac = s.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+      if (frac) return Number(frac[3]) === 0 ? NaN :
+        Number(frac[1] || 0) + Number(frac[2]) / Number(frac[3]);
+      return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s) ? Number(s) : NaN;
     }
 
     function stripLeadingMarkers(line) {
@@ -1337,124 +1368,93 @@
 
     function parseIngredientLine(line) {
       const trimmed = stripLeadingMarkers(line);
-      if (!trimmed) return { raw: '', qty: null, qtyMax: null, unit: '', rest: '' };
-
-      // Match leading quantity (e.g., "1 1/2", "2.5", "1/2", "½", "1-2", "2 to 3")
-      const qtyRegex = /^(\d+\s+\d+\/\d+|\d+\s*[⅛¼⅓⅜½⅝⅔¾⅞]|\d+\/\d+|\d+(?:\.\d+)?|[⅛¼⅓⅜½⅝⅔¾⅞])(?:\s*(?:-|–|to)\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[⅛¼⅓⅜½⅝⅔¾⅞]))?\s*(.*)$/i;
-      const match = trimmed.match(qtyRegex);
-      if (!match) {
-        return { raw: trimmed, qty: null, qtyMax: null, unit: '', rest: trimmed };
-      }
-
-      let qty = NaN;
-      const firstPart = match[1].trim();
-      if (/\d+\s+\d+\/\d+/.test(firstPart)) {
-        const [w, f] = firstPart.split(/\s+/);
-        qty = parseFloat(w) + parseNumberToken(f);
-      } else {
-        qty = parseNumberToken(firstPart);
-      }
-
-      let qtyMax = null;
-      if (match[2]) {
-        const secondPart = match[2].trim();
-        if (/\d+\s+\d+\/\d+/.test(secondPart)) {
-          const [w, f] = secondPart.split(/\s+/);
-          qtyMax = parseFloat(w) + parseNumberToken(f);
-        } else {
-          qtyMax = parseNumberToken(secondPart);
-        }
-      }
-
+      const unparsed = { raw: trimmed, qty: null, qtyMax: null, unit: '', rest: trimmed };
+      if (!trimmed) return unparsed;
+      const token = String.raw`(?:\d+\s+\d+\s*\/\s*\d+|\d*\s*[⅛¼⅓⅜½⅝⅔¾⅞⅙⅚⅕⅖⅗⅘]|\d+\s*\/\s*\d+|\d+(?:\.\d+)?|\.\d+)`;
+      const match = trimmed.match(new RegExp('^(' + token + ')(?:\\s*(?:-|–|—|\\bto\\b)\\s*(' + token + '))?\\s*(.*)$', 'i'));
+      if (!match) return unparsed;
+      const qty = parseNumberToken(match[1]);
+      const qtyMax = match[2] ? parseNumberToken(match[2]) : null;
+      if (!Number.isFinite(qty) || (qtyMax !== null && !Number.isFinite(qtyMax))) return unparsed;
       const afterQty = match[3] || '';
-      const unitRegex = /^(cups?|tbsps?|tablespoons?|tsps?|teaspoons?|oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|l|liters?|quarts?|qts?|pints?|pts?|cloves?|sprigs?|cans?|pinch(?:es)?|dash(?:es)?|large|medium|small)\b\.?\s*(.*)$/i;
+      // Preserve unrecognized compound measurements instead of silently mis-scaling them.
+      if (/^(?:\/|\d|[⅛¼⅓⅜½⅝⅔¾⅞⅙⅚⅕⅖⅗⅘]|[-–—]\s*\d)/.test(afterQty)) return unparsed;
+      const unitRegex = /^(fluid\s+ounces?|fl\.?\s*oz\.?|cups?|tbsps?|tablespoons?|tsps?|teaspoons?|oz|ounces?|lbs?|pounds?|g|grams?|kg|kilograms?|mg|ml|milliliters?|l|liters?|quarts?|qts?|pints?|pts?|cloves?|sprigs?|cans?|pinch(?:es)?|dash(?:es)?|large|medium|small)\b\.?\s*(.*)$/i;
       const uMatch = afterQty.match(unitRegex);
-      if (uMatch) {
-        return {
-          raw: trimmed,
-          qty: isNaN(qty) ? null : qty,
-          qtyMax: isNaN(qtyMax) ? null : qtyMax,
-          unit: uMatch[1],
-          rest: uMatch[2]
-        };
-      }
+      return { raw: trimmed, qty, qtyMax, unit: uMatch ? uMatch[1] : '', rest: uMatch ? uMatch[2] : afterQty };
+    }
 
-      return {
-        raw: trimmed,
-        qty: isNaN(qty) ? null : qty,
-        qtyMax: isNaN(qtyMax) ? null : qtyMax,
-        unit: '',
-        rest: afterQty
-      };
+    function decimalQuantity(val) {
+      if (val === 0) return '0';
+      if (Math.abs(val) < 0.01) return String(Number(val.toPrecision(2)));
+      return String(Number(val.toFixed(Math.abs(val) < 1 ? 3 : 2)));
     }
 
     function formatQuantity(val, useFractions) {
-      if (val === null || isNaN(val)) return '';
-      if (!useFractions) {
-        return Number(val.toFixed(2)).toString();
-      }
-      const whole = Math.floor(val + 1e-6);
+      if (val === null || !Number.isFinite(val)) return '';
+      if (!useFractions) return decimalQuantity(val);
+      const whole = Math.floor(val);
       const frac = val - whole;
-      if (frac < 0.06) return whole === 0 ? '0' : String(whole);
-      if (frac > 0.94) return String(whole + 1);
-
+      if (Math.abs(frac) < 1e-7 || Math.abs(1 - frac) < 1e-7) return String(Math.round(val));
       let best = null;
-      let minDiff = 0.065;
+      let minDiff = 0.008;
       for (const [fVal, sym] of NICE_FRACTIONS) {
         const diff = Math.abs(frac - fVal);
-        if (diff < minDiff) {
-          minDiff = diff;
-          best = sym;
-        }
+        if (diff < minDiff) { minDiff = diff; best = sym; }
       }
-      if (best) {
-        return whole > 0 ? `${whole} ${best}` : best;
-      }
-      return Number(val.toFixed(2)).toString();
+      return best ? (whole > 0 ? whole + ' ' + best : best) : decimalQuantity(val);
     }
 
     function convertToMetric(qty, unit) {
-      const u = (unit || '').toLowerCase().replace(/\.$/, '');
-      if (!qty || !u) return { qty, unit };
-      if (u === 'cup' || u === 'cups') return { qty: Math.round(qty * 240), unit: 'ml' };
-      if (u === 'tbsp' || u === 'tbsps' || u === 'tablespoon' || u === 'tablespoons') return { qty: Math.round(qty * 15), unit: 'ml' };
-      if (u === 'tsp' || u === 'tsps' || u === 'teaspoon' || u === 'teaspoons') return { qty: Math.round(qty * 5), unit: 'ml' };
-      if (u === 'oz' || u === 'ounce' || u === 'ounces') return { qty: Math.round(qty * 28.35), unit: 'g' };
-      if (u === 'lb' || u === 'lbs' || u === 'pound' || u === 'pounds') {
-        const g = qty * 453.6;
-        return g >= 1000 ? { qty: Number((g / 1000).toFixed(2)), unit: 'kg' } : { qty: Math.round(g), unit: 'g' };
-      }
-      if (u === 'quart' || u === 'quarts' || u === 'qt' || u === 'qts') return { qty: Math.round(qty * 946), unit: 'ml' };
-      if (u === 'pint' || u === 'pints' || u === 'pt' || u === 'pts') return { qty: Math.round(qty * 473), unit: 'ml' };
+      const u = (unit || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+      if (!u) return { qty, unit };
+      if (/^cups?$/.test(u)) return { qty: qty * 240, unit: 'ml' };
+      if (/^(tbsps?|tablespoons?)$/.test(u)) return { qty: qty * 15, unit: 'ml' };
+      if (/^(tsps?|teaspoons?)$/.test(u)) return { qty: qty * 5, unit: 'ml' };
+      if (/^(fl\s*oz|fluid ounces?)$/.test(u)) return { qty: qty * 29.5735, unit: 'ml' };
+      if (/^(oz|ounces?)$/.test(u)) return { qty: qty * 28.3495, unit: 'g' };
+      if (/^(lbs?|pounds?)$/.test(u)) return { qty: qty * 453.59237, unit: 'g' };
+      if (/^(quarts?|qts?)$/.test(u)) return { qty: qty * 946.353, unit: 'ml' };
+      if (/^(pints?|pts?)$/.test(u)) return { qty: qty * 473.176, unit: 'ml' };
+      if (/^(g|grams?)$/.test(u)) return { qty, unit: 'g' };
+      if (/^(kg|kilograms?)$/.test(u)) return { qty, unit: 'kg' };
+      if (/^(ml|milliliters?)$/.test(u)) return { qty, unit: 'ml' };
+      if (/^(l|liters?)$/.test(u)) return { qty, unit: 'l' };
       return { qty, unit };
     }
 
     function formatScaledIngredient(line, ratio, useFractions, useMetric) {
       const parsed = parseIngredientLine(line);
-      if (parsed.qty === null) return { qtyText: '', bodyText: parsed.raw };
-
+      if (parsed.qty === null || !Number.isFinite(ratio) || ratio <= 0) return { qtyText: '', bodyText: parsed.raw };
       let q1 = parsed.qty * ratio;
-      let q2 = parsed.qtyMax !== null ? parsed.qtyMax * ratio : null;
+      let q2 = parsed.qtyMax === null ? null : parsed.qtyMax * ratio;
       let unit = parsed.unit;
-
       if (useMetric && unit) {
         const c1 = convertToMetric(q1, unit);
+        const c2 = q2 === null ? null : convertToMetric(q2, unit);
         q1 = c1.qty;
+        q2 = c2 ? c2.qty : null;
         unit = c1.unit;
-        if (q2 !== null) {
-          const c2 = convertToMetric(q2, parsed.unit);
-          q2 = c2.qty;
+        if (unit === 'g' && Math.min(q1, q2 === null ? q1 : q2) >= 1000) {
+          q1 /= 1000;
+          if (q2 !== null) q2 /= 1000;
+          unit = 'kg';
         }
       }
-
-      const q1Str = useMetric && (unit === 'ml' || unit === 'g') ? String(Math.round(q1)) : formatQuantity(q1, useFractions);
-      const q2Str = q2 !== null
-        ? (useMetric && (unit === 'ml' || unit === 'g') ? String(Math.round(q2)) : formatQuantity(q2, useFractions))
-        : null;
-
-      const qtyText = q2Str ? `${q1Str}–${q2Str}` : q1Str;
-      const bodyText = [unit, parsed.rest].filter(Boolean).join(' ');
-      return { qtyText, bodyText };
+      const fmt = q => {
+        if (useMetric && /^(ml|g|kg|l|mg)$/.test(unit)) {
+          if ((unit === 'ml' || unit === 'g') && q >= 10) return String(Math.round(q));
+          return decimalQuantity(q);
+        }
+        return formatQuantity(q, useFractions);
+      };
+      const qtyText = q2 === null ? fmt(q1) : fmt(q1) + '–' + fmt(q2);
+      // Keep count units readable when the serving multiplier changes.
+      const plurals = { cup:'cups', tbsp:'tbsps', tablespoon:'tablespoons', tsp:'tsps', teaspoon:'teaspoons', ounce:'ounces', pound:'pounds', quart:'quarts', pint:'pints', clove:'cloves', sprig:'sprigs', can:'cans', pinch:'pinches', dash:'dashes' };
+      const key = unit.toLowerCase();
+      const singular = Object.keys(plurals).find(k => k === key || plurals[k] === key);
+      if (singular) unit = q2 === null && Math.abs(q1 - 1) < 1e-8 ? singular : plurals[singular];
+      return { qtyText, bodyText: [unit, parsed.rest].filter(Boolean).join(' ') };
     }
 
     // ---------- SMART OCR & MARKDOWN RECIPE PARSER ----------
@@ -2126,7 +2126,7 @@
           card.innerHTML = `
             <div class="relative aspect-[4/3] bg-stone-100 overflow-hidden">
               ${r.image
-                ? `<img src="${r.image}" referrerpolicy="no-referrer" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />`
+                ? `<img src="${escapeHtml(r.image)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />`
                 : `<div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-orange-50 to-amber-100 text-orange-800">
                     <i data-lucide="utensils" class="w-9 h-9 opacity-60"></i>
                    </div>`
@@ -2135,7 +2135,7 @@
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 text-stone-800 shadow-xs backdrop-blur">${escapeHtml(r.category)}</span>
                 ${r.hasScannedSheet ? `<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-stone-900/80 text-white backdrop-blur">Sheet</span>` : ''}
               </div>
-              <button type="button" data-fav-id="${r.id}" aria-label="Toggle favorite" class="fav-card-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 shadow-xs flex items-center justify-center hover:scale-105 transition-transform">
+              <button type="button" data-fav-id="${escapeHtml(r.id)}" aria-label="Toggle favorite" aria-pressed="${!!r.favorite}" class="fav-card-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 shadow-xs flex items-center justify-center hover:scale-105 transition-transform">
                 <i data-lucide="heart" class="w-4 h-4 ${r.favorite ? 'fill-red-500 text-red-500' : 'text-stone-500'}"></i>
               </button>
             </div>
@@ -2145,12 +2145,24 @@
               </div>
               <div class="flex items-center justify-between text-xs text-stone-500 pt-2 border-t border-stone-100">
                 <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i> ${totalTime} min</span>
-                <span class="inline-flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> Serves ${r.servings}</span>
+                <span class="inline-flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> Serves ${escapeHtml(r.servings)}</span>
                 <span>${r.ingredients.length} items</span>
               </div>
             </div>
           `;
 
+          card.tabIndex = 0;
+          card.setAttribute('aria-label', 'Open ' + r.title);
+          card.addEventListener('keydown', e => {
+            if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openRecipeDetail(r.id); }
+          });
+          const photo = card.querySelector('img');
+          if (photo) photo.addEventListener('error', () => {
+            const placeholder = document.createElement('div');
+            placeholder.className = 'w-full h-full flex items-center justify-center bg-orange-50 text-orange-800 text-sm';
+            placeholder.textContent = 'Photo unavailable';
+            photo.replaceWith(placeholder);
+          }, { once: true });
           card.addEventListener('click', (e) => {
             if (e.target.closest('.fav-card-btn')) return;
             openRecipeDetail(r.id);
@@ -2202,7 +2214,12 @@
       const sheetList = getRecipeSheetImages(r);
       const displayImg = r.image || sheetList[0] || '';
       if (displayImg) {
-        img.src = displayImg;
+        img.onerror = () => {
+          img.classList.add('hidden');
+          fallback.classList.remove('hidden');
+          zoomBtn.classList.add('hidden');
+        };
+        if (img.getAttribute('src') !== displayImg) img.src = displayImg;
         img.alt = r.title;
         img.classList.remove('hidden');
         fallback.classList.add('hidden');
@@ -2247,7 +2264,8 @@
       // Scaler controls
       const base = Math.max(0.25, Number(r.servings) || 1);
       const ratio = state.targetServings / base;
-      document.getElementById('input-target-servings').value = state.targetServings;
+      const targetInput = document.getElementById('input-target-servings');
+      if (document.activeElement !== targetInput) targetInput.value = state.targetServings;
       document.getElementById('scale-ratio-label').textContent = `${Number(ratio.toFixed(2))}× original`;
 
       document.querySelectorAll('.mult-btn').forEach(btn => {
@@ -2434,7 +2452,7 @@
               <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">${sideLabel}</span>
               <button type="button" data-remove-sheet="${idx}" class="w-5 h-5 rounded-md bg-stone-100 hover:bg-red-100 text-stone-600 hover:text-red-700 flex items-center justify-center text-xs font-bold" aria-label="Remove ${sideLabel}">×</button>
             </div>
-            <img src="${item.storageUrl}" alt="${sideLabel}" class="w-full h-32 object-contain rounded-lg bg-stone-50" />
+            <img src="${escapeHtml(item.storageUrl)}" alt="${sideLabel}" class="w-full h-32 object-contain rounded-lg bg-stone-50" />
           `;
           card.querySelector('[data-remove-sheet]').addEventListener('click', (e) => {
             e.preventDefault();
@@ -3025,28 +3043,30 @@
       }
     }
 
+    function tickTimer() {
+      if (!state.timerRunning) return;
+      state.timerSecondsLeft = Math.max(0, Math.ceil((state.timerDeadline - Date.now()) / 1000));
+      updateTimerDisplay();
+      if (state.timerSecondsLeft === 0) {
+        clearInterval(state.timerInterval);
+        state.timerRunning = false;
+        document.getElementById('btn-timer-toggle').textContent = 'Done';
+        playChime();
+        showToast('Timer finished: ' + document.getElementById('timer-label').textContent + '!');
+      }
+    }
+
     function startTimer(seconds, label = 'Kitchen Timer') {
       clearInterval(state.timerInterval);
       state.timerSecondsLeft = seconds;
       state.timerInitialSeconds = seconds;
+      state.timerDeadline = Date.now() + seconds * 1000;
       state.timerRunning = true;
       document.getElementById('timer-label').textContent = label;
       document.getElementById('timer-widget').classList.remove('hidden');
       document.getElementById('btn-timer-toggle').textContent = 'Pause';
       updateTimerDisplay();
-
-      state.timerInterval = setInterval(() => {
-        if (!state.timerRunning) return;
-        state.timerSecondsLeft--;
-        updateTimerDisplay();
-        if (state.timerSecondsLeft <= 0) {
-          clearInterval(state.timerInterval);
-          state.timerRunning = false;
-          document.getElementById('btn-timer-toggle').textContent = 'Done';
-          playChime();
-          showToast(`Timer finished: ${label}!`);
-        }
-      }, 1000);
+      state.timerInterval = setInterval(tickTimer, 250);
     }
 
     function updateTimerDisplay() {
@@ -3098,6 +3118,7 @@
     function importLibrary(file) {
       if (!file) return;
       const reader = new FileReader();
+      reader.onerror = () => showToast('Could not read backup file.');
       reader.onload = (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
@@ -3110,8 +3131,9 @@
           let added = 0;
           const addedRecipes = [];
           incoming.forEach(r => {
-            if (r.title && Array.isArray(r.ingredients) && !existingIds.has(r.id)) {
-              const item = { ...r, updatedAt: r.updatedAt || Date.now() };
+            if (r && typeof r.id === 'string' && r.id && typeof r.title === 'string' && r.title.trim() && Array.isArray(r.ingredients) && r.ingredients.every(x => typeof x === 'string') && Array.isArray(r.steps) && r.steps.every(x => typeof x === 'string') && !existingIds.has(r.id)) {
+              const item = { ...r, servings: Math.max(0.25, Number(r.servings) || 1), tags: Array.isArray(r.tags) ? r.tags.filter(x => typeof x === 'string') : [], notes: typeof r.notes === 'string' ? r.notes : '', updatedAt: r.updatedAt || Date.now() };
+              existingIds.add(r.id);
               state.recipes.unshift(item);
               addedRecipes.push(item);
               added++;
@@ -3166,8 +3188,9 @@
       }
       startSyncPolling();
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && isCloudSyncEnabled()) {
-          syncFromCloud({ silent: true });
+        if (document.visibilityState === 'visible') {
+          tickTimer();
+          if (isCloudSyncEnabled()) syncFromCloud({ silent: true });
         }
       });
       window.addEventListener('focus', () => {
@@ -3388,7 +3411,7 @@
 
       document.getElementById('btn-servings-minus').addEventListener('click', () => {
         const step = state.targetServings <= 2 ? 0.5 : 1;
-        state.targetServings = Math.max(0.5, Number((state.targetServings - step).toFixed(2)));
+        state.targetServings = Math.max(0.25, Number((state.targetServings - step).toFixed(2)));
         renderDetail();
       });
       document.getElementById('btn-servings-plus').addEventListener('click', () => {
@@ -3399,11 +3422,12 @@
       const servingsInput = document.getElementById('input-target-servings');
       servingsInput.addEventListener('input', (e) => {
         const val = parseFloat(e.target.value);
-        if (!isNaN(val) && val > 0) {
+        if (Number.isFinite(val) && val >= 0.25) {
           state.targetServings = val;
           renderDetail();
         }
       });
+      servingsInput.addEventListener('blur', () => { servingsInput.value = state.targetServings; });
       servingsInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -3462,15 +3486,31 @@
         document.getElementById('timer-widget').classList.add('hidden');
       });
       document.getElementById('btn-timer-toggle').addEventListener('click', () => {
-        if (state.timerSecondsLeft <= 0) return;
-        state.timerRunning = !state.timerRunning;
+        if (state.timerRunning) {
+          tickTimer();
+          if (!state.timerRunning) return;
+          state.timerRunning = false;
+          clearInterval(state.timerInterval);
+        } else {
+          if (state.timerSecondsLeft <= 0) return;
+          state.timerDeadline = Date.now() + state.timerSecondsLeft * 1000;
+          state.timerRunning = true;
+          clearInterval(state.timerInterval);
+          state.timerInterval = setInterval(tickTimer, 250);
+        }
         document.getElementById('btn-timer-toggle').textContent = state.timerRunning ? 'Pause' : 'Resume';
       });
       document.getElementById('btn-timer-add1m').addEventListener('click', () => {
+        if (state.timerRunning) {
+          tickTimer();
+          if (state.timerRunning) state.timerDeadline += 60000;
+        }
         state.timerSecondsLeft += 60;
+        if (!state.timerRunning) document.getElementById('btn-timer-toggle').textContent = 'Start';
         updateTimerDisplay();
       });
       document.getElementById('btn-timer-reset').addEventListener('click', () => {
+        clearInterval(state.timerInterval);
         state.timerSecondsLeft = state.timerInitialSeconds;
         state.timerRunning = false;
         document.getElementById('btn-timer-toggle').textContent = 'Start';
