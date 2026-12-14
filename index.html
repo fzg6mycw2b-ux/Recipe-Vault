@@ -64,6 +64,43 @@
       #view-detail > div:first-child button { min-height: 40px; }
       #modal-recipe-form { padding: 8px; }
     }
+    /* Instruction overview and compact cooking flow. */
+    .cooking-controls { background: #fff; padding: 8px 0 10px; }
+    .cooking-controls.is-cooking { position: sticky; top: calc(64px + env(safe-area-inset-top, 0px)); z-index: 15; box-shadow: 0 5px 8px rgba(59,43,29,.045); }
+    .cooking-control-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .cooking-mode-switch { display: inline-flex; background: #f3eee7; border: 1px solid #e8e0d5; border-radius: 12px; padding: 3px; gap: 2px; }
+    .cooking-mode-switch button { padding: 7px 12px; min-height: 36px; font-size: .8rem; font-weight: 650; border-radius: 9px; color: #66594c; }
+    .cooking-mode-switch button[aria-pressed="true"] { background: white; color: #9a3517; box-shadow: 0 1px 4px rgba(59,43,29,.13); }
+    .cooking-progress-label { font-size: .75rem; font-weight: 650; color: #74675b; font-variant-numeric: tabular-nums; }
+    .cooking-progress-track { height: 5px; border-radius: 99px; background: #eae3da; overflow: hidden; margin-top: 10px; }
+    #cooking-progress-fill { width: 0; height: 100%; background: #b74722; border-radius: inherit; transition: width .18s ease; }
+    .cooking-completed-toggle { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #dedfd5; background: #f3f5ef; color: #40553a; border-radius: 11px; font-size: .8rem; font-weight: 650; text-align: left; }
+    .recipe-steps { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    #detail-steps .recipe-step { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid #e8e0d5; border-radius: 13px; background: #faf9f6; cursor: pointer; scroll-margin-top: calc(170px + env(safe-area-inset-top, 0px)); }
+    .recipe-step-number { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #e6d8c9; background: white; color: #9a3517; font-size: .78rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .recipe-step-number[aria-pressed="true"] { color: #fff; border-color: #52744b; background: #52744b; }
+    .recipe-step-content { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 9px; }
+    #detail-steps .recipe-step-text { color: #29241f; overflow-wrap: anywhere; margin: 0; }
+    #detail-steps .is-done .recipe-step-text { color: #77716a; text-decoration: line-through; }
+    #detail-steps .is-done { background: #f5f5f0; }
+    #detail-steps.is-cooking { gap: 6px; }
+    #detail-steps.is-cooking .recipe-step:not(.is-current) { padding: 9px 10px; background: transparent; border-color: transparent; border-bottom-color: #eee8de; border-radius: 0; }
+    #detail-steps.is-cooking .recipe-step:not(.is-current) .recipe-step-text { font-size: .88rem; line-height: 1.5; }
+    #detail-steps.is-cooking .recipe-step:not(.is-current) .recipe-step-number { width: 28px; height: 28px; }
+    #detail-steps.is-cooking .recipe-step.is-current { border: 1.5px solid #b74722; background: #fffaf4; padding: 16px 12px; margin: 4px 0 6px; box-shadow: 0 4px 15px rgba(130,64,30,.075); }
+    .recipe-step.is-current .recipe-step-number { color: white; background: #b74722; border-color: #b74722; }
+    .recipe-current-label { color: #a33d1b; font-size: .65rem; font-weight: 750; letter-spacing: .09em; }
+    #detail-steps .is-current .recipe-step-text { font-size: 1.03rem; line-height: 1.65; }
+    .recipe-complete-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; background: #a43b1d; color: white; font-size: .85rem; font-weight: 650; text-align: left; }
+    .recipe-complete-btn:hover { background: #893016; }
+    #detail-steps .cooking-collapsed { display: none; }
+    .cooking-finished { background: #f1f5ee; border: 1px solid #d6e1d1; border-radius: 13px; color: #3f5b38; padding: 14px; font-weight: 650; text-align: center; scroll-margin-top: 170px; }
+    @media print {
+      #detail-steps .cooking-collapsed { display: flex !important; }
+      #detail-steps .recipe-step, #detail-steps.is-cooking .recipe-step:not(.is-current) { break-inside: avoid; background: white !important; border: 0 !important; padding: 6px 0 !important; box-shadow: none !important; }
+      #detail-steps .recipe-step-text { text-decoration: none !important; color: #000 !important; font-size: 11pt !important; }
+      #detail-steps .recipe-step-number { background: white !important; color: black !important; border: 1px solid #999 !important; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
@@ -323,9 +360,23 @@
               </button>
             </div>
 
-            <ol id="detail-steps" class="space-y-3">
+            <div id="cooking-controls" class="no-print cooking-controls">
+              <div class="cooking-control-row">
+                <div class="cooking-mode-switch" role="group" aria-label="Instruction view">
+                  <button id="btn-steps-overview" type="button" aria-pressed="true">Overview</button>
+                  <button id="btn-steps-cooking" type="button" aria-pressed="false">Cooking</button>
+                </div>
+                <span id="cooking-progress-label" aria-live="polite" class="cooking-progress-label">0 of 0 done</span>
+              </div>
+              <div id="cooking-progress-track" class="cooking-progress-track" role="progressbar" aria-label="Completed instructions" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="cooking-progress-fill"></div>
+              </div>
+            </div>
+            <button id="btn-cooking-completed" type="button" class="no-print cooking-completed-toggle hidden" aria-expanded="false" aria-controls="detail-steps"></button>
+            <ol id="detail-steps" class="recipe-steps">
               <!-- Rendered by JS -->
             </ol>
+            <p id="cooking-finished" class="no-print cooking-finished hidden" role="status">All steps completed. Enjoy your meal!</p>
           </div>
 
           <div id="detail-notes-card" class="hidden bg-amber-50/60 rounded-2xl border border-amber-200/80 p-5 space-y-2">
@@ -831,6 +882,8 @@
       useMetric: false,
       checkedIngredients: {},
       checkedSteps: {},
+      instructionMode: 'overview',
+      showCompletedSteps: false,
       editingId: null,
       uploadedCoverData: '',
       uploadedPhotoData: '',
@@ -2189,6 +2242,8 @@
       state.targetServings = Number(recipe.servings) || 4;
       state.checkedIngredients = {};
       state.checkedSteps = {};
+      state.instructionMode = 'overview';
+      state.showCompletedSteps = false;
 
       document.getElementById('view-library').classList.add('hidden');
       document.getElementById('view-detail').classList.remove('hidden');
@@ -2304,39 +2359,7 @@
         ingUl.appendChild(li);
       });
 
-      // Steps list with auto-detected timer chips
-      const stepsOl = document.getElementById('detail-steps');
-      stepsOl.innerHTML = '';
-      r.steps.forEach((step, idx) => {
-        const done = !!state.checkedSteps[idx];
-        const timeMatch = step.match(/(\d+)\s*(minutes?|mins?|hours?|hrs?)/i);
-        let mins = 0;
-        if (timeMatch) {
-          const val = parseInt(timeMatch[1], 10);
-          mins = /hour|hr/i.test(timeMatch[2]) ? val * 60 : val;
-        }
-
-        const li = document.createElement('li');
-        li.className = `p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${done ? 'bg-stone-50 border-stone-200/70 opacity-65' : 'bg-stone-50/50 border-stone-200 hover:border-orange-300'}`;
-        li.innerHTML = `
-          <span class="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold mt-0.5 ${done ? 'bg-emerald-600 text-white' : 'bg-orange-700 text-white'}">${done ? '✓' : idx + 1}</span>
-          <div class="flex-1 space-y-2">
-            <p class="text-sm leading-relaxed ${done ? 'line-through text-stone-500' : 'text-stone-800'}">${escapeHtml(step)}</p>
-            ${mins > 0 ? `<button type="button" data-timer-mins="${mins}" class="step-timer-btn no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-100 text-orange-800 hover:bg-orange-200 text-xs font-semibold transition-colors"><i data-lucide="timer" class="w-3.5 h-3.5"></i> Start ${mins} min timer</button>` : ''}
-          </div>
-        `;
-        li.addEventListener('click', (e) => {
-          const timerBtn = e.target.closest('.step-timer-btn');
-          if (timerBtn) {
-            e.stopPropagation();
-            startTimer(parseInt(timerBtn.dataset.timerMins, 10) * 60, `Step ${idx + 1}`);
-            return;
-          }
-          state.checkedSteps[idx] = !done;
-          renderDetail();
-        });
-        stepsOl.appendChild(li);
-      });
+      renderRecipeSteps(r);
 
       const notesCard = document.getElementById('detail-notes-card');
       if (r.notes && r.notes.trim()) {
@@ -2346,6 +2369,105 @@
         notesCard.classList.add('hidden');
       }
 
+      refreshIcons();
+    }
+
+    // The two views share the same original instructions and completion state.
+    function getCookingProgress(steps, checked) {
+      const total = steps.length;
+      let done = 0;
+      let current = -1;
+      for (let i = 0; i < total; i++) {
+        if (checked[i]) done++;
+        else if (current === -1) current = i;
+      }
+      return { total, done, current, prefix: current === -1 ? total : current, percent: total ? Math.round(done / total * 100) : 0 };
+    }
+
+    function setInstructionMode(mode) {
+      if (mode !== 'overview' && mode !== 'cooking') return;
+      state.instructionMode = mode;
+      state.showCompletedSteps = false;
+      renderActiveRecipeSteps();
+    }
+
+    function renderActiveRecipeSteps() {
+      const r = state.recipes.find(item => item.id === state.activeRecipeId);
+      if (r) renderRecipeSteps(r);
+    }
+
+    function toggleRecipeStep(r, index) {
+      const before = getCookingProgress(r.steps, state.checkedSteps);
+      const advance = state.instructionMode === 'cooking' && index === before.current && !state.checkedSteps[index];
+      state.checkedSteps[index] = !state.checkedSteps[index];
+      if (advance) state.showCompletedSteps = false;
+      renderRecipeSteps(r);
+      if (advance) {
+        const next = getCookingProgress(r.steps, state.checkedSteps).current;
+        const target = document.getElementById(next === -1 ? 'cooking-finished' : 'recipe-step-' + next);
+        if (target) target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      } else {
+        // Restore focus for keyboard users after the list is re-rendered.
+        const target = document.getElementById('recipe-step-' + index);
+        if (target && !target.classList.contains('cooking-collapsed')) {
+          const button = target.querySelector('.recipe-step-number');
+          if (button && typeof button.focus === 'function') button.focus({ preventScroll: true });
+        }
+      }
+    }
+
+    function renderRecipeSteps(r) {
+      const steps = Array.isArray(r.steps) ? r.steps : [];
+      const progress = getCookingProgress(steps, state.checkedSteps);
+      const cooking = state.instructionMode === 'cooking';
+      const list = document.getElementById('detail-steps');
+      const controls = document.getElementById('cooking-controls');
+      controls.classList.toggle('is-cooking', cooking);
+      document.getElementById('btn-steps-overview').setAttribute('aria-pressed', String(!cooking));
+      document.getElementById('btn-steps-cooking').setAttribute('aria-pressed', String(cooking));
+      document.getElementById('cooking-progress-label').textContent = progress.done + ' of ' + progress.total + ' done';
+      const track = document.getElementById('cooking-progress-track');
+      track.setAttribute('aria-valuenow', String(progress.percent));
+      track.setAttribute('aria-valuetext', progress.done + ' of ' + progress.total + ' steps completed');
+      document.getElementById('cooking-progress-fill').style.width = progress.percent + '%';
+      const completed = document.getElementById('btn-cooking-completed');
+      completed.classList.toggle('hidden', !cooking || progress.prefix === 0);
+      completed.setAttribute('aria-expanded', String(cooking && state.showCompletedSteps));
+      completed.textContent = (state.showCompletedSteps ? 'Hide ' : 'Show ') + (progress.prefix === 1 ? 'completed step 1' : 'completed steps 1–' + progress.prefix) + (state.showCompletedSteps ? ' ▴' : ' ▾');
+      const finished = document.getElementById('cooking-finished');
+      finished.classList.toggle('hidden', !cooking || !progress.total || progress.done !== progress.total);
+      list.classList.toggle('is-cooking', cooking);
+      list.innerHTML = '';
+      steps.forEach((rawStep, idx) => {
+        const step = String(rawStep);
+        const done = !!state.checkedSteps[idx];
+        const current = cooking && idx === progress.current;
+        const collapsed = cooking && !state.showCompletedSteps && idx < progress.prefix;
+        const timeMatch = step.match(/(\d+)\s*(minutes?|mins?|hours?|hrs?)/i);
+        const mins = timeMatch ? parseInt(timeMatch[1], 10) * (/hour|hr/i.test(timeMatch[2]) ? 60 : 1) : 0;
+        const li = document.createElement('li');
+        li.id = 'recipe-step-' + idx;
+        li.className = 'recipe-step' + (done ? ' is-done' : '') + (current ? ' is-current' : '') + (collapsed ? ' cooking-collapsed' : '');
+        if (current) li.setAttribute('aria-current', 'step');
+        li.innerHTML =
+          '<button type="button" class="recipe-step-number" aria-pressed="' + done + '" aria-label="' + (done ? 'Mark step ' + (idx + 1) + ' incomplete' : 'Mark step ' + (idx + 1) + ' complete') + '">' + (idx + 1) + '</button>' +
+          '<div class="recipe-step-content">' +
+          (current ? '<div class="no-print recipe-current-label">CURRENT STEP · ' + (idx + 1) + ' OF ' + progress.total + '</div>' : '') +
+          '<p class="recipe-step-text">' + escapeHtml(step) + '</p>' +
+          (mins > 0 ? '<button type="button" class="step-timer-btn no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-100 text-orange-800 hover:bg-orange-200 text-xs font-semibold transition-colors" data-timer-mins="' + mins + '"><i data-lucide="timer" class="w-3.5 h-3.5"></i> Start ' + mins + ' min timer</button>' : '') +
+          (current ? '<button type="button" class="no-print recipe-complete-btn">Complete &amp; continue <span aria-hidden="true">→</span></button>' : '') +
+          '</div>';
+        li.addEventListener('click', e => {
+          const timer = e.target.closest('.step-timer-btn');
+          if (timer) {
+            e.stopPropagation();
+            startTimer(mins * 60, 'Step ' + (idx + 1));
+            return;
+          }
+          toggleRecipeStep(r, idx);
+        });
+        list.appendChild(li);
+      });
       refreshIcons();
     }
 
@@ -3361,6 +3483,12 @@
       });
 
       // Detail Actions & Scaler
+      document.getElementById('btn-steps-overview').addEventListener('click', () => setInstructionMode('overview'));
+      document.getElementById('btn-steps-cooking').addEventListener('click', () => setInstructionMode('cooking'));
+      document.getElementById('btn-cooking-completed').addEventListener('click', () => {
+        state.showCompletedSteps = !state.showCompletedSteps;
+        renderActiveRecipeSteps();
+      });
       document.getElementById('btn-detail-fav').addEventListener('click', () => toggleFavorite(state.activeRecipeId));
       document.getElementById('btn-detail-edit').addEventListener('click', () => openRecipeForm(state.activeRecipeId));
       document.getElementById('btn-detail-print').addEventListener('click', () => window.print());
