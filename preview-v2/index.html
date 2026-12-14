@@ -11,11 +11,11 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="./assets/app-icon.jpg" />
   <link rel="icon" href="./assets/app-icon.jpg" />
-  <title>Recipe Vault 2.0.4 — Development Preview</title>
+  <title>Recipe Vault 2.0.5 — Development Preview</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=204" />
+  <link rel="stylesheet" href="./styles.css?v=205" />
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-orange-200 selection:text-orange-950">
 
@@ -27,7 +27,7 @@
           <i data-lucide="book-open" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </div>
         <div class="min-w-0">
-          <span class="font-bold text-base sm:text-lg tracking-tight text-stone-900 block leading-none truncate">RecipeVault <span class="text-[10px] font-medium text-orange-700">Preview 2.0.4</span></span>
+          <span class="font-bold text-base sm:text-lg tracking-tight text-stone-900 block leading-none truncate">RecipeVault <span class="text-[10px] font-medium text-orange-700">Preview 2.0.5</span></span>
           <span class="text-[11px] text-stone-500 font-medium hidden sm:block mt-0.5">Scan, store &amp; scale your recipes</span>
         </div>
       </button>
@@ -266,23 +266,39 @@
               </button>
             </div>
 
-            <div id="cooking-controls" class="no-print cooking-controls">
-              <div class="cooking-control-row">
-                <div class="cooking-mode-switch" role="group" aria-label="Instruction view">
-                  <button id="btn-steps-overview" type="button" aria-pressed="true">Overview</button>
-                  <button id="btn-steps-cooking" type="button" aria-pressed="false">Cooking</button>
+            <div id="instruction-navigator" class="no-print instruction-navigator">
+              <div class="instruction-progress-row">
+                <span id="cooking-progress-label" class="instruction-progress-label" aria-live="polite">0 of 0 complete</span>
+                <button id="btn-all-steps" type="button" class="instruction-outline-toggle" aria-expanded="false" aria-controls="step-outline"><span id="all-steps-label">All steps</span><span id="all-steps-chevron" aria-hidden="true">⌄</span></button>
+              </div>
+              <div id="cooking-progress-track" class="instruction-progress-track" role="progressbar" aria-label="Completed instructions" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="cooking-progress-fill"></div></div>
+              <div id="step-number-strip" class="step-number-strip" role="group" aria-label="Jump to a step"></div>
+              <div id="step-outline" class="step-outline hidden">
+                <p class="step-outline-hint">Tap any step to jump directly to it.</p>
+                <ol id="step-outline-list"></ol>
+              </div>
+              <article id="active-step-card" class="active-step-card" aria-labelledby="active-step-title">
+                <div class="active-step-header">
+                  <h3 id="active-step-title" tabindex="-1">Step 1</h3>
+                  <button id="btn-step-undo" type="button" class="step-undo hidden">Undo completion</button>
                 </div>
-                <span id="cooking-progress-label" aria-live="polite" class="cooking-progress-label">0 of 0 done</span>
+                <p id="active-step-text" class="active-step-text" aria-live="polite"></p>
+                <div id="active-step-timers" class="active-step-timers"></div>
+                <div id="next-step-preview" class="next-step-preview hidden"><span class="next-step-caption">UP NEXT</span><span id="next-step-text"></span></div>
+                <div class="step-nav-actions">
+                  <button id="btn-step-prev" type="button" class="step-prev" aria-label="Previous step"><span aria-hidden="true">←</span> Back</button>
+                  <button id="btn-step-next" type="button" class="step-next">Done &amp; next <span aria-hidden="true">→</span></button>
+                </div>
+              </article>
+              <div id="cooking-finished" class="cooking-finished hidden" role="status">
+                <span class="finish-mark" aria-hidden="true">✓</span>
+                <h3>Recipe complete</h3>
+                <p>All your steps are done. Enjoy your meal!</p>
+                <div class="finish-actions"><button id="btn-review-steps" type="button" class="step-prev">Review steps</button><button id="btn-restart-cooking" type="button" class="step-next">Start again</button></div>
               </div>
-              <div id="cooking-progress-track" class="cooking-progress-track" role="progressbar" aria-label="Completed instructions" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div id="cooking-progress-fill"></div>
-              </div>
+              <p id="instructions-empty" class="hidden instruction-empty">No instructions have been added yet.</p>
             </div>
-            <button id="btn-cooking-completed" type="button" class="no-print cooking-completed-toggle hidden" aria-expanded="false" aria-controls="detail-steps"></button>
-            <ol id="detail-steps" class="recipe-steps">
-              <!-- Rendered by JS -->
-            </ol>
-            <p id="cooking-finished" class="no-print cooking-finished hidden" role="status">All steps completed. Enjoy your meal!</p>
+            <ol id="detail-steps" class="print-recipe-steps" aria-hidden="true"></ol>
           </div>
 
           <div id="detail-notes-card" class="hidden bg-amber-50/60 rounded-2xl border border-amber-200/80 p-5 space-y-2">
@@ -665,23 +681,23 @@
   <!-- TOAST -->
   <div id="toast" class="no-print hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-stone-900 text-white text-sm font-medium shadow-lg"></div>
 
-  <script defer src="./js/state.js?v=204"></script>
-  <script defer src="./js/storage.js?v=204"></script>
-  <script defer src="./js/sync.js?v=204"></script>
-  <script defer src="./js/scaling.js?v=204"></script>
-  <script defer src="./js/ocr-text.js?v=204"></script>
-  <script defer src="./js/recipe-card-text.js?v=204"></script>
-  <script defer src="./js/web-import.js?v=204"></script>
-  <script defer src="./js/photo-scan-helpers.js?v=204"></script>
-  <script defer src="./js/library.js?v=204"></script>
-  <script defer src="./js/cooking.js?v=204"></script>
-  <script defer src="./js/recipe-form.js?v=204"></script>
-  <script defer src="./js/recipe-actions.js?v=204"></script>
-  <script defer src="./js/shopping.js?v=204"></script>
-  <script defer src="./js/timer.js?v=204"></script>
-  <script defer src="./js/backup.js?v=204"></script>
-  <script defer src="./js/utils.js?v=204"></script>
-  <script defer src="./js/bootstrap.js?v=204"></script>
+  <script defer src="./js/state.js?v=205"></script>
+  <script defer src="./js/storage.js?v=205"></script>
+  <script defer src="./js/sync.js?v=205"></script>
+  <script defer src="./js/scaling.js?v=205"></script>
+  <script defer src="./js/ocr-text.js?v=205"></script>
+  <script defer src="./js/recipe-card-text.js?v=205"></script>
+  <script defer src="./js/web-import.js?v=205"></script>
+  <script defer src="./js/photo-scan-helpers.js?v=205"></script>
+  <script defer src="./js/library.js?v=205"></script>
+  <script defer src="./js/cooking.js?v=205"></script>
+  <script defer src="./js/recipe-form.js?v=205"></script>
+  <script defer src="./js/recipe-actions.js?v=205"></script>
+  <script defer src="./js/shopping.js?v=205"></script>
+  <script defer src="./js/timer.js?v=205"></script>
+  <script defer src="./js/backup.js?v=205"></script>
+  <script defer src="./js/utils.js?v=205"></script>
+  <script defer src="./js/bootstrap.js?v=205"></script>
   
 </body>
 </html>

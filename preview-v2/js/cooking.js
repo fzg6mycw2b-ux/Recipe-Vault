@@ -6,9 +6,8 @@
       state.targetServings = Number(recipe.servings) || 4;
       state.checkedIngredients = {};
       state.checkedSteps = {};
-      state.instructionMode = 'overview';
-      state.showCompletedSteps = false;
-      state.expandedUpcomingGroups = {};
+      state.selectedStep = 0;
+      state.stepOutlineOpen = false;
 
       document.getElementById('view-library').classList.add('hidden');
       document.getElementById('view-detail').classList.remove('hidden');
@@ -137,154 +136,185 @@
       refreshIcons();
     }
 
-    // The two views share the same original instructions and completion state.
+    // One instruction view: current step, compact jump strip and optional outline.
     function getCookingProgress(steps, checked) {
-      const total = steps.length;
-      let done = 0;
-      let current = -1;
-      for (let i = 0; i < total; i++) {
-        if (checked[i]) done++;
-        else if (current === -1) current = i;
+      const total=steps.length;
+      let done=0,current=-1;
+      for(let i=0;i<total;i++){
+        if(checked[i])done++;
+        else if(current===-1)current=i;
       }
-      return { total, done, current, prefix: current === -1 ? total : current, percent: total ? Math.round(done / total * 100) : 0 };
+      return {total,done,current,percent:total?Math.round(done/total*100):0};
     }
 
-    function setInstructionMode(mode) {
-      if (mode !== 'overview' && mode !== 'cooking') return;
-      state.instructionMode = mode;
-      state.showCompletedSteps = false;
-      state.expandedUpcomingGroups = {};
-      renderActiveRecipeSteps();
+    function activeCookingRecipe() {
+      return state.recipes.find(r=>r.id===state.activeRecipeId);
     }
 
     function renderActiveRecipeSteps() {
-      const r = state.recipes.find(item => item.id === state.activeRecipeId);
-      if (r) renderRecipeSteps(r);
+      const r=activeCookingRecipe();
+      if(r)renderRecipeSteps(r);
     }
 
-    function toggleRecipeStep(r, index) {
-      const before = getCookingProgress(r.steps, state.checkedSteps);
-      const advance = state.instructionMode === 'cooking' && index === before.current && !state.checkedSteps[index];
-      state.checkedSteps[index] = !state.checkedSteps[index];
-      if (advance) {
-        state.showCompletedSteps = false;
-        state.expandedUpcomingGroups = {};
-      } else if (getCookingProgress(r.steps, state.checkedSteps).current !== before.current) {
-        state.expandedUpcomingGroups = {};
+    function normalizeStepIndex(total, selected, completed) {
+      if(!total)return -1;
+      const idx=Number.isInteger(selected)?selected:0;
+      if(idx===total&&completed===total)return total;
+      return Math.min(total-1,Math.max(0,idx));
+    }
+
+    function nextCookingIndex(steps, checked, index) {
+      // Completing one step never silently completes skipped steps.
+      if(!steps.length)return -1;
+      const p=getCookingProgress(steps,checked);
+      if(p.done===p.total)return p.total;
+      if(index<p.total-1)return index+1;
+      return p.current;
+    }
+
+    function stepDurations(text) {
+      // Preserve the source time; for a range, offer the earlier check time.
+      const matches=String(text).matchAll(/(\d+(?:\.\d+)?)\s*(?:[-–—]\s*\d+(?:\.\d+)?\s*)?(seconds?|secs?|minutes?|mins?|hours?|hrs?)\b/gi);
+      const values=[];
+      for(const m of matches){
+        const seconds=Math.round(Number(m[1])*(/^(hour|hr)/i.test(m[2])?3600:/^(min)/i.test(m[2])?60:1));
+        if(seconds>0&&seconds<=86400&&!values.includes(seconds))values.push(seconds);
       }
+      return values.slice(0,3);
+    }
+
+    function durationLabel(seconds) {
+      if(seconds%3600===0)return seconds/3600+' hr';
+      if(seconds%60===0)return seconds/60+' min';
+      if(seconds<60)return seconds+' sec';
+      return Math.floor(seconds/60)+' min '+seconds%60+' sec';
+    }
+
+    function selectCookingStep(index) {
+      const r=activeCookingRecipe();
+      if(!r||!Array.isArray(r.steps)||!r.steps.length)return;
+      state.selectedStep=Math.max(0,Math.min(r.steps.length-1,index));
+      state.stepOutlineOpen=false;
       renderRecipeSteps(r);
-      if (advance) {
-        const next = getCookingProgress(r.steps, state.checkedSteps).current;
-        const target = document.getElementById(next === -1 ? 'cooking-finished' : 'recipe-step-' + next);
-        if (target) target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-      } else {
-        // Restore focus for keyboard users after the list is re-rendered.
-        const target = document.getElementById('recipe-step-' + index);
-        if (target && !target.classList.contains('cooking-collapsed')) {
-          const button = target.querySelector('.recipe-step-number');
-          if (button && typeof button.focus === 'function') button.focus({ preventScroll: true });
-        }
-      }
+      const card=document.getElementById('active-step-card');
+      // Navigation stays in place unless the reader has scrolled away from the card.
+      const rect=card.getBoundingClientRect();
+      if(rect.top<90||rect.top>window.innerHeight-120)card.scrollIntoView({block:'start',behavior:'auto'});
     }
 
-    function getUpcomingGroups(total, current) {
-      if (current < 0) return [];
-      const groups = [];
-      // Keep the next two instructions visible; remaining steps are in groups of five.
-      for (let start = current + 3; start < total; start += 5) {
-        groups.push({ start, end: Math.min(start + 4, total - 1) });
-      }
-      return groups;
+    function completeCookingStep() {
+      const r=activeCookingRecipe();
+      if(!r||!Array.isArray(r.steps)||!r.steps.length)return;
+      const idx=normalizeStepIndex(r.steps.length,state.selectedStep,getCookingProgress(r.steps,state.checkedSteps).done);
+      if(idx<0||idx>=r.steps.length)return;
+      state.checkedSteps[idx]=true;
+      state.selectedStep=nextCookingIndex(r.steps,state.checkedSteps,idx);
+      state.stepOutlineOpen=false;
+      renderRecipeSteps(r);
+      const target=document.getElementById(state.selectedStep===r.steps.length?'cooking-finished':'active-step-card');
+      const rect=target.getBoundingClientRect();
+      if(rect.top<90||rect.top>window.innerHeight-120)target.scrollIntoView({block:'start',behavior:'auto'});
+    }
+
+    function undoCookingStep() {
+      const r=activeCookingRecipe();
+      const idx=state.selectedStep;
+      if(!r||!state.checkedSteps[idx])return;
+      delete state.checkedSteps[idx];
+      renderRecipeSteps(r);
+    }
+
+    function restartCookingSteps() {
+      state.checkedSteps={};
+      state.selectedStep=0;
+      state.stepOutlineOpen=false;
+      renderActiveRecipeSteps();
     }
 
     function renderRecipeSteps(r) {
-      const steps = Array.isArray(r.steps) ? r.steps : [];
-      const progress = getCookingProgress(steps, state.checkedSteps);
-      const cooking = state.instructionMode === 'cooking';
-      const list = document.getElementById('detail-steps');
-      const controls = document.getElementById('cooking-controls');
-      controls.classList.toggle('is-cooking', cooking);
-      document.getElementById('btn-steps-overview').setAttribute('aria-pressed', String(!cooking));
-      document.getElementById('btn-steps-cooking').setAttribute('aria-pressed', String(cooking));
-      document.getElementById('cooking-progress-label').textContent = progress.done + ' of ' + progress.total + ' done';
-      const track = document.getElementById('cooking-progress-track');
-      track.setAttribute('aria-valuenow', String(progress.percent));
-      track.setAttribute('aria-valuetext', progress.done + ' of ' + progress.total + ' steps completed');
-      document.getElementById('cooking-progress-fill').style.width = progress.percent + '%';
-      const completed = document.getElementById('btn-cooking-completed');
-      completed.classList.toggle('hidden', !cooking || progress.prefix === 0);
-      completed.setAttribute('aria-expanded', String(cooking && state.showCompletedSteps));
-      completed.textContent = (state.showCompletedSteps ? 'Hide ' : 'Show ') + (progress.prefix === 1 ? 'completed step 1' : 'completed steps 1–' + progress.prefix) + (state.showCompletedSteps ? ' ▴' : ' ▾');
-      const finished = document.getElementById('cooking-finished');
-      finished.classList.toggle('hidden', !cooking || !progress.total || progress.done !== progress.total);
-      list.classList.toggle('is-cooking', cooking);
-      list.innerHTML = '';
-      const groups = cooking ? getUpcomingGroups(progress.total, progress.current) : [];
-      const expanded = state.expandedUpcomingGroups || (state.expandedUpcomingGroups = {});
-      steps.forEach((rawStep, idx) => {
-        const group = groups.find(g => idx >= g.start && idx <= g.end);
-        if (cooking && progress.current >= 0 && idx === progress.current + 1) {
-          const heading = document.createElement('li');
-          heading.className = 'no-print cooking-list-heading';
-          heading.textContent = 'UP NEXT';
-          list.appendChild(heading);
+      const steps=Array.isArray(r.steps)?r.steps:[];
+      const checked=state.checkedSteps;
+      const progress=getCookingProgress(steps,checked);
+      const index=normalizeStepIndex(progress.total,state.selectedStep,progress.done);
+      state.selectedStep=index;
+      const finished=progress.total>0&&index===progress.total;
+      const empty=!progress.total;
+      const get=id=>document.getElementById(id);
+      get('cooking-progress-label').textContent=progress.done+' of '+progress.total+' complete';
+      const track=get('cooking-progress-track');
+      track.setAttribute('aria-valuenow',String(progress.percent));
+      track.setAttribute('aria-valuetext',progress.done+' of '+progress.total+' steps completed');
+      get('cooking-progress-fill').style.width=progress.percent+'%';
+      get('active-step-card').classList.toggle('hidden',empty||finished);
+      get('cooking-finished').classList.toggle('hidden',!finished);
+      get('instructions-empty').classList.toggle('hidden',!empty);
+      const all=get('btn-all-steps');
+      all.disabled=empty;
+      all.setAttribute('aria-expanded',String(!!state.stepOutlineOpen));
+      get('all-steps-label').textContent=state.stepOutlineOpen?'Hide steps':'All '+progress.total+' steps';
+      get('all-steps-chevron').textContent=state.stepOutlineOpen?'⌃':'⌄';
+      get('step-outline').classList.toggle('hidden',!state.stepOutlineOpen||empty);
+
+      const strip=get('step-number-strip');
+      strip.replaceChildren();
+      const outline=get('step-outline-list');
+      outline.replaceChildren();
+      const print=get('detail-steps');
+      print.replaceChildren();
+      let selectedButton=null;
+      steps.forEach((raw,i)=>{
+        const step=String(raw),done=!!checked[i],selected=i===index;
+        const jump=document.createElement('button');
+        jump.type='button';
+        jump.className='step-chip'+(done?' is-done':'')+(selected?' is-selected':'');
+        jump.textContent=done&&!selected?'✓':String(i+1);
+        jump.setAttribute('aria-label','Step '+(i+1)+(done?', completed':''));
+        if(selected){jump.setAttribute('aria-current','step');selectedButton=jump;}
+        jump.addEventListener('click',()=>selectCookingStep(i));
+        strip.appendChild(jump);
+        if(state.stepOutlineOpen){
+          const li=document.createElement('li');
+          const button=document.createElement('button');
+          button.type='button';
+          button.className='step-outline-row'+(selected?' is-selected':'')+(done?' is-done':'');
+          if(selected)button.setAttribute('aria-current','step');
+          const num=document.createElement('span');
+          num.className='outline-number';num.textContent=done?'✓':String(i+1);
+          const copy=document.createElement('span');
+          copy.className='outline-step-text';copy.textContent=step;
+          button.append(num,copy);
+          button.addEventListener('click',()=>selectCookingStep(i));
+          li.appendChild(button);outline.appendChild(li);
         }
-        if (group && idx === group.start) {
-          if (group === groups[0]) {
-            const heading = document.createElement('li');
-            heading.className = 'no-print cooking-list-heading';
-            heading.textContent = 'LATER IN THE RECIPE';
-            list.appendChild(heading);
-          }
-          const row = document.createElement('li');
-          row.className = 'no-print cooking-group-row';
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.id = 'cooking-group-' + group.start;
-          btn.className = 'cooking-group-toggle';
-          btn.setAttribute('aria-expanded', String(!!expanded[group.start]));
-          btn.setAttribute('aria-controls', Array.from({length: group.end - group.start + 1}, (_, i) => 'recipe-step-' + (group.start + i)).join(' '));
-          const title = group.start === group.end ? 'Step ' + (group.start + 1) : 'Steps ' + (group.start + 1) + '–' + (group.end + 1);
-          const count = steps.slice(group.start, group.end + 1).filter((_, i) => state.checkedSteps[group.start + i]).length;
-          btn.innerHTML = '<span>' + title + '</span><span class="cooking-group-meta">' + (count ? count + ' done · ' : '') + (expanded[group.start] ? 'Hide ▴' : 'Show ▾') + '</span>';
-          btn.addEventListener('click', () => {
-            expanded[group.start] = !expanded[group.start];
-            renderRecipeSteps(r);
-            const replacement = document.getElementById(btn.id);
-            if (replacement) replacement.focus({preventScroll:true});
-          });
-          row.appendChild(btn);
-          list.appendChild(row);
-        }
-        const step = String(rawStep);
-        const done = !!state.checkedSteps[idx];
-        const current = cooking && idx === progress.current;
-        const collapsed = cooking && ((!state.showCompletedSteps && idx < progress.prefix) || (group && !expanded[group.start]));
-        const timeMatch = step.match(/(\d+)\s*(minutes?|mins?|hours?|hrs?)/i);
-        const mins = timeMatch ? parseInt(timeMatch[1], 10) * (/hour|hr/i.test(timeMatch[2]) ? 60 : 1) : 0;
-        const li = document.createElement('li');
-        li.id = 'recipe-step-' + idx;
-        li.className = 'recipe-step' + (done ? ' is-done' : '') + (current ? ' is-current' : '') + (collapsed ? ' cooking-collapsed' : '');
-        if (current) li.setAttribute('aria-current', 'step');
-        li.innerHTML =
-          '<button type="button" class="recipe-step-number" aria-pressed="' + done + '" aria-label="' + (done ? 'Mark step ' + (idx + 1) + ' incomplete' : 'Mark step ' + (idx + 1) + ' complete') + '">' + (idx + 1) + '</button>' +
-          '<div class="recipe-step-content">' +
-          (current ? '<div class="no-print recipe-current-label">CURRENT STEP · ' + (idx + 1) + ' OF ' + progress.total + '</div>' : '') +
-          '<p class="recipe-step-text">' + escapeHtml(step) + '</p>' +
-          (mins > 0 ? '<button type="button" class="step-timer-btn no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-100 text-orange-800 hover:bg-orange-200 text-xs font-semibold transition-colors" data-timer-mins="' + mins + '"><i data-lucide="timer" class="w-3.5 h-3.5"></i> Start ' + mins + ' min timer</button>' : '') +
-          (current ? '<button type="button" class="no-print recipe-complete-btn">Complete &amp; continue <span aria-hidden="true">→</span></button>' : '') +
-          '</div>';
-        li.addEventListener('click', e => {
-          const timer = e.target.closest('.step-timer-btn');
-          if (timer) {
-            e.stopPropagation();
-            startTimer(mins * 60, 'Step ' + (idx + 1));
-            return;
-          }
-          toggleRecipeStep(r, idx);
-        });
-        list.appendChild(li);
+        // All unabridged instructions remain printable regardless of selection.
+        const li=document.createElement('li');
+        li.textContent=step;print.appendChild(li);
       });
-      refreshIcons();
+      strip.classList.toggle('hidden',empty);
+      if(selectedButton){
+        // Keep the selected number visible without scrolling the whole page.
+        const left=selectedButton.offsetLeft-strip.offsetLeft;
+        strip.scrollLeft=Math.max(0,left-(strip.clientWidth-selectedButton.offsetWidth)/2);
+      }
+      if(empty||finished)return;
+      get('active-step-title').textContent='Step '+(index+1)+' of '+progress.total;
+      get('active-step-text').textContent=String(steps[index]);
+      get('btn-step-prev').disabled=index===0;
+      const next=get('btn-step-next');
+      next.textContent=checked[index]?'Next step →':progress.done===progress.total-1?'Finish recipe ✓':index===progress.total-1?'Done & continue →':'Done & next →';
+      get('btn-step-undo').classList.toggle('hidden',!checked[index]);
+      const timers=get('active-step-timers');
+      timers.replaceChildren();
+      for(const seconds of stepDurations(steps[index])){
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='step-timer-action';
+        button.textContent='◷  '+durationLabel(seconds)+' timer';
+        button.addEventListener('click',()=>startTimer(seconds,'Step '+(index+1)));
+        timers.appendChild(button);
+      }
+      const hasNext=index+1<steps.length;
+      get('next-step-preview').classList.toggle('hidden',!hasNext);
+      get('next-step-text').textContent=hasNext?String(steps[index+1]):'';
     }
 
