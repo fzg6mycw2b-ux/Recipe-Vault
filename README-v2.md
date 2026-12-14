@@ -8,3 +8,6 @@ Run node tests/static-import.test.js for simulated client flow. The user reporte
 
 ## Preview 2.0.4
 Restores thumbnail metadata fallback (one anonymous Microlink request only if source images are absent or fail; free anonymous limit may apply). The recipe text import remains independent of cover availability. Photo scans send every sheet together to Gemini 3.5 Flash-Lite with minimal reasoning, preserve OCR resolution, and use 3.8 Flash low reasoning only on unsupported/incomplete results. API errors and timeouts stop without cascading retries. Scan cancellation and repeat crop reuse are supported. Actual device scan accuracy and speed still need testing.
+
+## Preview 2.0.5
+Replaces Overview/Cooking tabs with one active instruction card, compact numbered jump strip, expandable bounded outline, progress, previous/complete/next controls, step timers, and complete print-only instructions. Recipe text and storage schema are unchanged. Completion tracking stays in the current recipe session as before.

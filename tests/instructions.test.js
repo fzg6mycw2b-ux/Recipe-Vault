@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx=vm.createContext({});vm.runInContext(fs.readFileSync('js/cooking.js','utf8'),ctx);
+const steps=Array.from({length:35},(_,i)=>'Step '+(i+1));
+const calc=(expr)=>vm.runInContext(expr,ctx);
+assert.equal(calc('normalizeStepIndex(35,99,0)'),34);
+assert.equal(calc('normalizeStepIndex(35,35,35)'),35);
+assert.equal(calc('normalizeStepIndex(0,0,0)'),-1);
+assert.equal(calc('getCookingProgress(["a","b","c"],{0:true,2:true}).current'),1);
+assert.equal(calc('nextCookingIndex(["a","b","c"],{2:true},2)'),0);
+assert.equal(calc('nextCookingIndex(["a","b","c"],{0:true,1:true,2:true},2)'),3);
+assert.equal(calc('nextCookingIndex(["a","b","c"],{0:true},0)'),1);
+assert.equal(calc('stepDurations("Bake 10–12 minutes, then rest 30 seconds.")[0]'),600);
+assert.equal(calc('stepDurations("Bake 10–12 minutes, then rest 30 seconds.")[1]'),30);
+assert.equal(calc('stepDurations("Preheat to 350°F.").length'),0);
+assert.equal(calc('durationLabel(90)'),"1 min 30 sec");
+console.log('PASS: step navigation, skipped steps, completion, duration parsing');

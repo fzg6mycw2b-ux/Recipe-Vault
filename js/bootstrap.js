@@ -158,12 +158,15 @@
       });
 
       // Detail Actions & Scaler
-      document.getElementById('btn-steps-overview').addEventListener('click', () => setInstructionMode('overview'));
-      document.getElementById('btn-steps-cooking').addEventListener('click', () => setInstructionMode('cooking'));
-      document.getElementById('btn-cooking-completed').addEventListener('click', () => {
-        state.showCompletedSteps = !state.showCompletedSteps;
+      document.getElementById('btn-all-steps').addEventListener('click', () => {
+        state.stepOutlineOpen=!state.stepOutlineOpen;
         renderActiveRecipeSteps();
       });
+      document.getElementById('btn-step-prev').addEventListener('click',()=>selectCookingStep(state.selectedStep-1));
+      document.getElementById('btn-step-next').addEventListener('click',completeCookingStep);
+      document.getElementById('btn-step-undo').addEventListener('click',undoCookingStep);
+      document.getElementById('btn-review-steps').addEventListener('click',()=>selectCookingStep(0));
+      document.getElementById('btn-restart-cooking').addEventListener('click',restartCookingSteps);
       document.getElementById('btn-detail-fav').addEventListener('click', () => toggleFavorite(state.activeRecipeId));
       document.getElementById('btn-detail-edit').addEventListener('click', () => openRecipeForm(state.activeRecipeId));
       document.getElementById('btn-detail-print').addEventListener('click', () => window.print());
