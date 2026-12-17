@@ -201,7 +201,7 @@
 
     function updateAiScanStatusUi() {
       let hasKey = false;
-      try { hasKey = !!(localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+      try { hasKey = !!(VaultSecurity.getKey(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
       const label = document.getElementById('ai-scan-status-label');
       const toggleBtn = document.getElementById('btn-toggle-gemini-key');
       if (label) {
@@ -370,7 +370,7 @@
       barEl.style.width = '15%';
 
       let geminiKey = '';
-      try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+      try { geminiKey = (VaultSecurity.getKey(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
 
       let aiErrorNote = '';
       // 1. If user saved a Google AI Studio key, use Gemini Vision for near-100% accuracy on glossy/2-sided cards

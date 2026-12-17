@@ -91,7 +91,7 @@
           return;
         }
         let geminiKey = '';
-        try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+        try { geminiKey = (VaultSecurity.getKey(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
         if (!geminiKey) {
           showWebApiSettings(false,true);
           showToast('Set up your API key to auto-crop the dish photo.');
@@ -130,7 +130,7 @@
           return;
         }
         let geminiKey = '';
-        try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+        try { geminiKey = (VaultSecurity.getKey(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
         if (geminiKey) {
           const btn = document.getElementById('btn-reparse-ocr');
           const orig = btn.textContent;
@@ -350,6 +350,11 @@
         if (!dbUrl || !vaultId) {
           showToast('Please enter both a Firebase Database URL and a Vault Code.');
           return;
+        }
+        try { await VaultSecurity.verifyVault(dbUrl, vaultId, 'vaults-v2'); }
+        catch (_) { showToast('Cannot access this vault. Sign in and ask the owner to grant your account access.'); return; }
+        if (state.sync.dbUrl && state.sync.dbUrl !== dbUrl && state.sync.vaultId === vaultId) {
+          showToast('Disconnect the existing vault before changing its database. Export a backup first.'); return;
         }
         const vaultChanged = vaultId !== state.sync.vaultId;
         state.sync.dbUrl = dbUrl;
