@@ -8,11 +8,7 @@
     }
 
     function normalizeDbUrl(raw) {
-      let url = String(raw || '').trim().replace(/\/+$/, '');
-      if (url && !/^https?:\/\//i.test(url)) {
-        url = 'https://' + url;
-      }
-      return url;
+      return VaultSecurity.databaseOrigin(raw);
     }
 
     function isCloudSyncEnabled() {
@@ -102,7 +98,7 @@
       try {
         state.sync.status = 'syncing';
         updateSyncStatusUi();
-        const res = await fetch(getVaultEndpoint(`recipes/${encodeURIComponent(recipe.id)}`), {
+        const res = await VaultSecurity.request(getVaultEndpoint(`recipes/${encodeURIComponent(recipe.id)}`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(recipe)
@@ -126,7 +122,7 @@
       try {
         state.sync.status = 'syncing';
         updateSyncStatusUi();
-        const res = await fetch(getVaultEndpoint(`recipes/${encodeURIComponent(recipeId)}`), {
+        const res = await VaultSecurity.request(getVaultEndpoint(`recipes/${encodeURIComponent(recipeId)}`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(tombstone)
@@ -145,7 +141,7 @@
     async function pushShoppingToCloud() {
       if (!isCloudSyncEnabled() || !state.sync.syncShopping) return;
       try {
-        const res = await fetch(getVaultEndpoint('shopping'), {
+        const res = await VaultSecurity.request(getVaultEndpoint('shopping'), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ items: state.shopping, updatedAt: Date.now() })
@@ -164,8 +160,8 @@
           payload[r.id] = { ...r, updatedAt: r.updatedAt || Date.now() };
         }
       });
-      const res = await fetch(getVaultEndpoint('recipes'), {
-        method: 'PUT',
+      const res = await VaultSecurity.request(getVaultEndpoint('recipes'), {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
@@ -192,7 +188,7 @@
           return;
         }
 
-        const res = await fetch(getVaultEndpoint('recipes'));
+        const res = await VaultSecurity.request(getVaultEndpoint('recipes'));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const remoteMap = await res.json();
 
@@ -246,7 +242,7 @@
 
           if (state.sync.syncShopping) {
             try {
-              const sRes = await fetch(getVaultEndpoint('shopping'));
+              const sRes = await VaultSecurity.request(getVaultEndpoint('shopping'));
               if (sRes.ok) {
                 const sData = await sRes.json();
                 if (sData && Array.isArray(sData.items)) {
