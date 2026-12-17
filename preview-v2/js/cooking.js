@@ -57,8 +57,8 @@
       document.getElementById('detail-category').textContent = r.category;
       document.getElementById('detail-ocr-badge').classList.toggle('hidden', !r.hasScannedSheet);
       const srcLink = document.getElementById('detail-source-link');
-      if (r.sourceUrl) {
-        srcLink.href = r.sourceUrl;
+      if (VaultSecurity.publicUrl(r.sourceUrl)) {
+        srcLink.href = VaultSecurity.publicUrl(r.sourceUrl).href;
         srcLink.classList.remove('hidden');
       } else {
         srcLink.classList.add('hidden');

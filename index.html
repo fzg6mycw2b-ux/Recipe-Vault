@@ -1841,7 +1841,7 @@
     }
 
     function extractRecipeFromHtml(html) {
-      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const doc = VaultSecurity.inertHtml(html);
       const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
       for (const sc of scripts) {
         try {
@@ -1879,7 +1879,7 @@
               imgUrl = rec.image.url;
             }
             const result = {
-              title: decodeHtmlEntities(rec.name || doc.title || ''),
+              title: decodeHtmlEntities(rec.name || doc.querySelector('title')?.textContent || ''),
               servings,
               prep: prep || 15,
               cook: cook || 25,
@@ -1924,7 +1924,7 @@
           if (ctrl.signal.aborted) throw new Error('Request cancelled');
           const res = await fetch(url, { ...options, signal: ctrl.signal });
           if (!res.ok) return { ok: false, status: res.status, body: null };
-          const body = kind === 'json' ? await res.json() : await res.text();
+          const body = await VaultSecurity.readBounded(res, kind);
           return { ok: true, status: res.status, body };
         })();
         return await Promise.race([work, stopped]);
@@ -2135,7 +2135,7 @@
       const current = () => activeWebImport === job && state.editingId === job.editingId;
       const usable = () => current() && !signal.aborted;
       const diag = [];
-      let readerText = '', htmlText = '';
+      let htmlText = '';
       let signalReadable;
       const readable = new Promise(resolve => { signalReadable = resolve; });
       let aiAttempted = false, aiTimedOut = false, aiError = '';
@@ -2154,8 +2154,8 @@
           const parsed = extractRecipeFromHtml(html);
           if (hasValidWebRecipe(parsed)) return { data: parsed, raw: '' };
           if (!htmlText && usable()) {
-            const doc = new DOMParser().parseFromString(html, 'text/html');
-            const root = doc.querySelector('article, main') || doc.body;
+            const doc = VaultSecurity.inertHtml(html);
+            const root = doc.querySelector('article, main, body') || doc;
             if (root) {
               root.querySelectorAll('script, style, nav, footer, header, aside, noscript').forEach(n => n.remove());
               const text = root.textContent || '';
@@ -2167,10 +2167,10 @@
         return null;
       }
       try {
-        const encoded = encodeURIComponent(rawUrl);
-        let directResult = null;
+                let directResult = null;
         const sourceTask = firstValidWebResult([
-          () => tryHtml('Direct', rawUrl)
+          () => tryHtml('Direct', rawUrl),
+          () => VaultSecurity.controlledImport(rawUrl, state.sync.dbUrl, signal).then(data=>data&&hasValidWebRecipe(data)?{data,raw:''}:null).catch(()=>null)
         ]).then(value => { directResult = value; return value; });
 
         // Prefer exact structured data. After a short head start, use direct URL
@@ -2186,7 +2186,7 @@
           const aiDeadline = Math.min(deadline - 1500, Date.now() + 45000);
           const explainError = e => e?.message === 'bad key' ? 'Check your Gemini API key.' : e?.message === 'quota' ? 'Gemini API quota is exhausted.' : 'AI extraction was unavailable.';
           // If we already have readable text, use it; otherwise ask Gemini to fetch the URL.
-          if (!readerText && !htmlText) {
+          if (!htmlText) {
             status('Reading the recipe URL directly with Gemini…');
             try {
               const direct = await extractRecipeFromUrlWithGemini(rawUrl, geminiKey, signal, Math.min(aiDeadline, Date.now() + 32000));
@@ -2196,7 +2196,7 @@
           if (!usable() || directResult || aiError.includes('key') || aiError.includes('quota')) return null;
           if (!readerText && !htmlText) await sourceTask;
           if (!usable() || directResult) return null;
-          const raw = readerText || htmlText;
+          const raw = htmlText;
           if (raw && Date.now() < aiDeadline - 1000) {
             status('Reading recipe from downloaded page text…');
             let snippet = raw;
@@ -2207,7 +2207,7 @@
             }
             try {
               const data = await extractRecipeFromTextWithGemini(snippet, geminiKey, signal, aiDeadline);
-              if (hasValidWebRecipe(data) && usable()) return { data, raw: readerText.trim() };
+              if (hasValidWebRecipe(data) && usable()) return { data, raw: '' };
             } catch (e) { aiError = explainError(e); }
           }
           aiTimedOut = Date.now() >= aiDeadline;
@@ -2216,7 +2216,6 @@
         const result = await firstValidWebResult([() => sourceTask, () => aiTask]);
         if (!current()) return;
         if (!result || !usable()) {
-          if (readerText) document.getElementById('raw-ocr-text').value = readerText.trim();
           document.getElementById('raw-ocr-box').classList.remove('hidden');
 
           const reason = timedOut || aiTimedOut ? 'Recipe extraction timed out.' : aiError || (!readerText && !htmlText ? 'The website could not be retrieved by the available services.' : aiAttempted ? 'AI could not identify a complete recipe.' : 'Could not isolate the recipe card.');
@@ -2440,8 +2439,8 @@
       document.getElementById('detail-category').textContent = r.category;
       document.getElementById('detail-ocr-badge').classList.toggle('hidden', !r.hasScannedSheet);
       const srcLink = document.getElementById('detail-source-link');
-      if (r.sourceUrl) {
-        srcLink.href = r.sourceUrl;
+      if (VaultSecurity.publicUrl(r.sourceUrl)) {
+        srcLink.href = VaultSecurity.publicUrl(r.sourceUrl).href;
         srcLink.classList.remove('hidden');
       } else {
         srcLink.classList.add('hidden');
@@ -3598,7 +3597,8 @@
         document.getElementById('field-gemini-key').value='';
         document.getElementById('gemini-key-box').classList.add('hidden');
         updateAiScanStatusUi();
-        runOcrOnPhoto();
+        if (state.uploadedSheetPhotos?.length) runOcrOnPhoto();
+        else if (document.getElementById('field-import-url').value.trim()) fetchRecipeFromUrl();
       });
       document.getElementById('btn-fetch-url').addEventListener('click', fetchRecipeFromUrl);
       document.getElementById('btn-crop-from-sheet').addEventListener('click', async () => {
