@@ -1,5 +1,7 @@
 """Recipe Vault: same-origin, deterministic recipe extraction; no external AI or relay."""
 import http.client
+import base64
+from urllib.parse import urlencode
 import ipaddress
 import json
 import os
@@ -41,7 +43,7 @@ def public_ip(address):
     ip = ipaddress.ip_address(address.split('%')[0])
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped
-    return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_loopback or ip.is_link_local)
+    return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_loopback or ip.is_link_local) and not (isinstance(ip, ipaddress.IPv6Address) and (ip not in ipaddress.ip_network('2000::/3') or ip.sixtofour is not None or ip.teredo is not None))
 
 
 class PinnedHTTPS(http.client.HTTPSConnection):
@@ -83,7 +85,7 @@ def retrieve(url):
                     url = urljoin(url, location)
                     continue
                 if response.status != 200:
-                    raise RecipeError(f'Website returned HTTP {response.status}. Paste the recipe card instead.')
+                    raise RecipeError(f'Website returned HTTP {response.status}. Try the direct AI reader instead.')
                 content_type = response.getheader('Content-Type', '').lower()
                 if not ('text/html' in content_type or 'application/xhtml+xml' in content_type):
                     raise RecipeError('The URL did not return an HTML recipe page.')
@@ -119,7 +121,10 @@ def retrieve(url):
 def clean(value):
     if not isinstance(value, str):
         return ''
-    return ' '.join(BeautifulSoup(value, 'html.parser').get_text(' ', strip=True).split())
+    soup = BeautifulSoup(value, 'html.parser')
+    for tag in soup.select('script,style,noscript,iframe,object,embed'):
+        tag.decompose()
+    return ' '.join(soup.get_text(' ', strip=True).split())
 
 
 def duration(value):
@@ -229,10 +234,70 @@ def extract(html, source):
             return found[0]
         if len(found) > 1:
             raise RecipeError('More than one recipe card found. Open an individual recipe page.')
-    raise RecipeError('No complete structured recipe card found. Paste only the ingredients and directions instead.')
+    raise RecipeError('No complete structured recipe card found. Try the direct AI reader instead.')
+
+
+# Verify the Firebase token with Google's fixed identity endpoint before trusting its claims.
+# No service account credential or arbitrary token verification URL is accepted.
+def authorize(header):
+    project = os.environ.get('FIREBASE_PROJECT_ID', '').strip()
+    key = os.environ.get('FIREBASE_WEB_API_KEY', '').strip()
+    allowed = {uid.strip() for uid in os.environ.get('IMPORT_ALLOWED_UIDS', '').split(',') if uid.strip()}
+    if not project or not key or not allowed:
+        return None
+    if not header or not header.startswith('Bearer ') or len(header) > 8192:
+        return None
+    token = header[7:]
+    conn = None
+    try:
+        conn = http.client.HTTPSConnection('identitytoolkit.googleapis.com', 443, timeout=6, context=TLS)
+        payload = json.dumps({'idToken': token})
+        conn.request('POST', '/v1/accounts:lookup?' + urlencode({'key': key}), payload, {'Content-Type': 'application/json'})
+        response = conn.getresponse()
+        if response.status != 200:
+            return None
+        raw = response.read(65537)
+        if len(raw) > 65536:
+            return None
+        users = json.loads(raw).get('users', [])
+        if len(users) != 1:
+            return None
+        uid = users[0].get('localId')
+        if uid not in allowed or users[0].get('disabled'):
+            return None
+        part = token.split('.')[1]
+        claims = json.loads(base64.urlsafe_b64decode(part + '=' * (-len(part) % 4)))
+        if claims.get('sub') != uid or claims.get('aud') != project or claims.get('iss') != 'https://securetoken.google.com/' + project or claims.get('exp', 0) <= time.time():
+            return None
+        return uid
+    except (ValueError, TypeError, AttributeError, KeyError, IndexError, OSError, http.client.HTTPException):
+        return None
+    finally:
+        if conn is not None:
+            conn.close()
 
 
 LOCK = threading.Lock()
+USER_RECENT = defaultdict(deque)
+GLOBAL_RECENT = deque()
+
+def admit_uid(uid):
+    now = time.monotonic()
+    with LOCK:
+        for key in list(USER_RECENT):
+            if not USER_RECENT[key] or USER_RECENT[key][-1] < now-60:
+                del USER_RECENT[key]
+        while GLOBAL_RECENT and GLOBAL_RECENT[0] < now-60:
+            GLOBAL_RECENT.popleft()
+        history = USER_RECENT[uid]
+        while history and history[0] < now-60:
+            history.popleft()
+        if len(history) >= 12 or len(GLOBAL_RECENT) >= 60:
+            return False
+        history.append(now)
+        GLOBAL_RECENT.append(now)
+        return True
+
 RECENT = defaultdict(deque)
 SLOTS = threading.BoundedSemaphore(8)
 
@@ -255,7 +320,12 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == '/healthz':
             return self.send_json(200, {'ok': True})
-        if path not in ('/', '/index.html', '/manifest.json', '/sw.js', '/icon-192.png', '/icon-512.png', '/styles.css') and not re.fullmatch(r'/(?:js|assets)/[A-Za-z0-9_.-]+\.(?:js|jpg|jpeg|png|webp)', path):
+        if path == '/api/capabilities':
+            enabled = all(os.environ.get(k, '').strip() for k in ('FIREBASE_PROJECT_ID','FIREBASE_WEB_API_KEY','IMPORT_ALLOWED_UIDS'))
+            return self.send_json(200, {'recipe': bool(enabled)})
+        static = ('/', '/index.html', '/manifest.json', '/sw.js', '/icon-192.png', '/icon-512.png', '/styles.css', '/security.js')
+        relative = path[len('/preview-v2'):] if path.startswith('/preview-v2/') else path
+        if relative not in static and not re.fullmatch(r'/(?:js|assets)/[A-Za-z0-9_.-]+\.(?:js|jpg|jpeg|png|webp)', relative):
             return self.send_error(404)
         return super().do_GET()
 
@@ -297,12 +367,17 @@ class Handler(SimpleHTTPRequestHandler):
         if not SLOTS.acquire(blocking=False):
             return self.send_json(503, {'error': 'Importer is busy. Try again shortly.'})
         try:
+            uid = authorize(self.headers.get('Authorization'))
+            if not uid:
+                return self.send_json(403, {'error': 'An authorized Firebase account is required.'})
+            if not admit_uid(uid):
+                return self.send_json(429, {'error': 'Too many imports. Try again in a minute.'})
             html, source = retrieve(url)
             self.send_json(200, {'recipe': extract(html, source)})
         except RecipeError as e:
             self.send_json(422, {'error': str(e)})
         except Exception:
-            self.send_json(500, {'error': 'Recipe extraction failed. Try the recipe print page or paste its text.'})
+            self.send_json(500, {'error': 'Recipe extraction failed. Try the recipe print page.'})
         finally:
             SLOTS.release()
 
