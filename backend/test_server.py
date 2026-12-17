@@ -35,3 +35,33 @@ class Tests(unittest.TestCase):
             with self.assertRaises(RecipeError):retrieve('https://example.com')
 
 if __name__=='__main__':unittest.main()
+
+import os
+import json
+import unittest
+from unittest.mock import patch, Mock
+from server import authorize, public_ip, retrieve, RecipeError, clean
+
+class SecurityTests(unittest.TestCase):
+    def test_default_deny(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertIsNone(authorize('Bearer fake'))
+    def test_no_token(self):
+        with patch.dict(os.environ, {'FIREBASE_PROJECT_ID':'test','FIREBASE_WEB_API_KEY':'public','IMPORT_ALLOWED_UIDS':'alice'}, clear=True):
+            with patch('server.http.client.HTTPSConnection') as conn:
+                self.assertIsNone(authorize(None))
+                conn.assert_not_called()
+    def test_private_dns_including_mixed_addresses(self):
+        for ips in [('169.254.169.254',),('8.8.8.8','10.0.0.1')]:
+            with patch('server.socket.getaddrinfo',return_value=[(2,1,6,'',(ip,443)) for ip in ips]):
+                with self.assertRaises(RecipeError): retrieve('https://example.com')
+    def test_transition_ipv6(self):
+        self.assertFalse(public_ip('2002:a00:1::1'))
+        self.assertFalse(public_ip('64:ff9b::a00:1'))
+    def test_text_is_not_executable(self):
+        self.assertEqual(clean('<b>Mix</b><script>alert(1)</script><iframe src="https://evil.example"></iframe> well'),'Mix well')
+    def test_google_rejects_invalid_token(self):
+        with patch.dict(os.environ, {'FIREBASE_PROJECT_ID':'test','FIREBASE_WEB_API_KEY':'public','IMPORT_ALLOWED_UIDS':'alice'}, clear=True):
+            with patch('server.http.client.HTTPSConnection') as factory:
+                factory.return_value.getresponse.return_value.status=401
+                self.assertIsNone(authorize('Bearer fake'))

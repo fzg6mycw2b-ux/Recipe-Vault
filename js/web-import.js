@@ -16,7 +16,7 @@ async function readWebResponse(url, ms, options = {}, kind = 'text', parentSigna
     const work = (async () => {
       if (ctrl.signal.aborted) throw new Error('Request cancelled');
       const res = await fetch(url, { ...options, signal: ctrl.signal });
-      const body = kind === 'json' ? await res.json() : await res.text();
+      const body = await VaultSecurity.readBounded(res, kind);
       return { ok: res.ok, status: res.status, body, url: res.url || url };
     })();
     return await Promise.race([work, stopped]);
@@ -110,7 +110,7 @@ function recipeDirections(value) {
 function extractStaticRecipe(html, source) {
   if (typeof html !== 'string' || html.length > 6000000) return null;
   // Inert document: scripts and inline event handlers never execute.
-  const doc = new DOMParser().parseFromString(html,'text/html');
+  const doc = VaultSecurity.inertHtml(html);
   const found = [];
   function add(data) {
     if (validImportedRecipe(data) && hasValidWebRecipe(data) && !found.some(x=>x.title===data.title && JSON.stringify(x.ingredients)===JSON.stringify(data.ingredients) && JSON.stringify(x.steps)===JSON.stringify(data.steps))) found.push(data);
@@ -285,10 +285,12 @@ async function fetchRecipeFromUrl() {
         if (current() && /rejected the key|free-tier access/.test(detail)) showWebApiSettings(true,true);
       }
     } else {
+      // A configured, authenticated first-party backend is optional.
+      try { const r=await VaultSecurity.controlledImport(url.href,state.sync.dbUrl,job.controller.signal); if(validImportedRecipe(r)&&hasValidWebRecipe(r))data=r; } catch (_) {}
       // A no-key direct attempt is free and useful on CORS-enabled sites.
       try {
         const res=await readWebResponse(url.href,5000,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'},'text',job.controller.signal);
-        if (res.ok) data=extractStaticRecipe(res.body,res.url||url.href);
+        if (!data && res.ok) data=extractStaticRecipe(res.body,res.url||url.href);
       } catch (_) {}
       if (!current()) return;
       if (!data) {

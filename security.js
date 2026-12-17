@@ -95,6 +95,40 @@
     // Read the exact destination before switching the local vault; a denied read cannot be treated as empty.
     await request(databaseOrigin(db)+'/'+namespace+'/'+encodeURIComponent(vault)+'/recipes.json');
   }
+  function inertHtml(html) {
+    const t=document.createElement('template');
+    t.innerHTML=String(html);
+    return t.content;
+  }
+  async function readBounded(res,kind='text',limit=6*1024*1024) {
+    const length=Number(res.headers?.get('content-length')||0);
+    if(length>limit)throw new Error('Website response too large.');
+    if(!res.body?.getReader)throw new Error('Streaming response unavailable.');
+    const reader=res.body.getReader(), decoder=new TextDecoder();
+    let total=0, text='';
+    try {
+      while(true){
+        const {done,value}=await reader.read();
+        if(done)break;
+        total+=value.byteLength;
+        if(total>limit){await reader.cancel();throw new Error('Website response too large.');}
+        text+=decoder.decode(value,{stream:true});
+      }
+      text+=decoder.decode();
+      return kind==='json'?JSON.parse(text):text;
+    } finally {reader.releaseLock();}
+  }
+  async function controlledImport(url,db,signal) {
+    // Do not send tokens to another origin or GitHub Pages.
+    if (location.protocol!=='https:' || location.hostname.endsWith('.github.io') || !publicUrl(url)) return null;
+    let s;
+    try {s=await requireSession(db);} catch (_) {return null;}
+    const token=await s.auth.currentUser.getIdToken();
+    const endpoint=new URL('/api/recipe',location.origin);
+    const r=await fetch(endpoint.href,{method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({url}),signal});
+    if(!r.ok)return null;
+    return (await readBounded(r,'json',1024*1024))?.recipe||null;
+  }
   function attach() {
     const dbInput=document.getElementById('sync-db-url');
     const key=document.getElementById('sync-auth-key');
@@ -139,5 +173,5 @@
     });
   }
   document.addEventListener('DOMContentLoaded',attach);
-  window.VaultSecurity={databaseOrigin,publicUrl,getKey,setKey,clearKeys,request,verifyVault};
+  window.VaultSecurity={databaseOrigin,publicUrl,getKey,setKey,clearKeys,request,verifyVault,inertHtml,readBounded,controlledImport};
 })();
