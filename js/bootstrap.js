@@ -1,6 +1,6 @@
     // ---------- EVENT BINDINGS ----------
     document.addEventListener('DOMContentLoaded', async () => {
-      initSyncConfig();
+      const pendingVault = initSyncConfig();
       const migrationNotice=await migrateProductionLibrary();
       await loadState();
       renderLibrary();
@@ -336,10 +336,7 @@
       });
       document.getElementById('btn-close-sync').addEventListener('click', () => document.getElementById('modal-sync').classList.add('hidden'));
       document.getElementById('btn-gen-vault').addEventListener('click', () => {
-        const adj = ['sunny', 'warm', 'garlic', 'sage', 'honey', 'golden', 'cozy', 'amber'];
-        const noun = ['kitchen', 'pantry', 'skillet', 'table', 'hearth', 'oven', 'bistro'];
-        const num = Math.floor(100 + Math.random() * 900);
-        const code = `${adj[Math.floor(Math.random() * adj.length)]}-${noun[Math.floor(Math.random() * noun.length)]}-${num}`;
+        const code = VaultSecurity.generateVaultCode();
         document.getElementById('sync-vault-id').value = code;
       });
       document.getElementById('btn-sync-connect').addEventListener('click', async () => {
@@ -352,7 +349,7 @@
           return;
         }
         try { await VaultSecurity.verifyVault(dbUrl, vaultId, 'vaults-v2'); }
-        catch (_) { showToast('Cannot access this vault. Sign in and ask the owner to grant your account access.'); return; }
+        catch (_) { showToast('Cannot access this vault. Check the Firebase URL, vault code and database rules.'); return; }
         if (state.sync.dbUrl && state.sync.dbUrl !== dbUrl && state.sync.vaultId === vaultId) {
           showToast('Disconnect the existing vault before changing its database. Export a backup first.'); return;
         }
@@ -404,13 +401,19 @@
         if (dbUrl && dbUrl !== normalizeDbUrl(DEFAULT_SYNC_DB_URL)) {
           params.set('db', dbUrl);
         }
-        const shareUrl = `${base}?${params.toString()}`;
+        const shareUrl = `${base}#${params.toString()}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(shareUrl).then(() => showToast('Share link copied!')).catch(() => fallbackCopy(shareUrl));
+          navigator.clipboard.writeText(shareUrl).then(() => showToast('Private share link copied!')).catch(() => fallbackCopy(shareUrl));
         } else {
           fallbackCopy(shareUrl);
         }
       });
+      if (pendingVault) {
+        document.getElementById('btn-open-sync').click();
+        document.getElementById('sync-db-url').value = pendingVault.dbUrl;
+        document.getElementById('sync-vault-id').value = pendingVault.vaultId;
+        document.getElementById('sync-seed-empty').checked = false;
+      }
       document.getElementById('btn-sync-disconnect').addEventListener('click', async () => {
         const currentRecipes = state.recipes;
         const currentShopping = state.shopping;

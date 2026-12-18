@@ -1,4 +1,4 @@
-/* Shared security layer. Firebase passwords and AI keys are never persisted by application code. */
+/* Shared security layer. AI keys stay in memory; existing Firebase vault access is governed by owner-configured database rules. */
 (() => {
   'use strict';
   const keys = new Map();
@@ -31,40 +31,6 @@
       return u;
     } catch (_) { return null; }
   }
-  const configKey = db => 'recipe_vault_firebase_public_key:' + db;
-  const readConfig = db => { try { return localStorage.getItem(configKey(db)) || ''; } catch (_) { return ''; } };
-  const sessions = new Map();
-  let sdkPromise;
-  function sdk() {
-    const root = 'https://www.gstatic.com/firebasejs/11.10.0/';
-    return sdkPromise ||= Promise.all([import(root+'firebase-app.js'),import(root+'firebase-auth.js'),import(root+'firebase-database.js')])
-      .then(([app,auth,db]) => ({...app,...auth,...db})).catch(e=>{sdkPromise=null;throw e;});
-  }
-  async function session(db,key) {
-    db = databaseOrigin(db);
-    if (!db || !key || !/^AIza[0-9A-Za-z_-]{30,50}$/.test(key)) throw new Error('Configure Firebase sign-in in Cloud Sync first.');
-    const id = db+'|'+key;
-    if (!sessions.has(id)) {
-      const pending = (async()=>{
-        const api = await sdk();
-        const name = 'recipe-vault:' + id;
-        const app = api.getApps().find(a=>a.name===name) || api.initializeApp({apiKey:key,databaseURL:db},name);
-        const auth = api.getAuth(app);
-        await api.setPersistence(auth,api.browserLocalPersistence);
-        await auth.authStateReady();
-        return {api,auth,db:api.getDatabase(app)};
-      })();
-      sessions.set(id,pending);
-      pending.catch(()=>sessions.delete(id));
-    }
-    return sessions.get(id);
-  }
-  async function requireSession(db) {
-    const s = await session(db,readConfig(databaseOrigin(db)));
-    if (!s.auth.currentUser) throw new Error('Sign in to your Firebase account in Cloud Sync first.');
-    await s.auth.currentUser.getIdToken();
-    return s;
-  }
   function parseEndpoint(endpoint) {
     const u = new URL(endpoint);
     const origin = databaseOrigin(u.origin);
@@ -79,21 +45,23 @@
     const {origin,path} = parseEndpoint(endpoint);
     const method = options.method || 'GET';
     if (!['GET','PUT','PATCH'].includes(method)) throw new Error('Unsupported vault operation.');
-    const {api,db} = await requireSession(origin);
-    const target = api.ref(db,path);
-    if (method==='GET') {
-      const snap = await api.get(target);
-      return {ok:true,status:200,json:async()=>snap.val()};
+    let body;
+    if (method !== 'GET') {
+      const payload = JSON.parse(options.body);
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Invalid vault payload.');
+      body = JSON.stringify(payload);
     }
-    const payload = JSON.parse(options.body);
-    if (payload===null) throw new Error('Bulk deletion is not supported.');
-    if (method==='PATCH') await api.update(target,payload);
-    else await api.set(target,payload);
-    return {ok:true,status:200,json:async()=>null};
+    // Rebuild from validated parts. Do not send cookies, credentials or follow redirects.
+    const url = origin+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json';
+    return fetch(url, {method, ...(body === undefined ? {} : {body,headers:{'Content-Type':'application/json'}}),
+      credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'});
   }
   async function verifyVault(db,vault,namespace) {
-    // Read the exact destination before switching the local vault; a denied read cannot be treated as empty.
-    await request(databaseOrigin(db)+'/'+namespace+'/'+encodeURIComponent(vault)+'/recipes.json');
+    const res = await request(databaseOrigin(db)+'/'+namespace+'/'+encodeURIComponent(vault)+'/recipes.json');
+    if (!res.ok) throw new Error('Vault access denied.');
+  }
+  function generateVaultCode() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(24)), b=>b.toString(16).padStart(2,'0')).join('');
   }
   function inertHtml(html) {
     const t=document.createElement('template');
@@ -118,49 +86,5 @@
       return kind==='json'?JSON.parse(text):text;
     } finally {reader.releaseLock();}
   }
-  function attach() {
-    const dbInput=document.getElementById('sync-db-url');
-    const key=document.getElementById('sync-auth-key');
-    if (!dbInput || !key) return;
-    const email=document.getElementById('sync-auth-email'), pass=document.getElementById('sync-auth-password');
-    const info=document.getElementById('sync-auth-status'), button=document.getElementById('sync-auth-signin');
-    const signout=document.getElementById('sync-auth-signout');
-    let revision=0;
-    async function refresh() {
-      const current=++revision;
-      const db=databaseOrigin(dbInput.value);
-      key.value=readConfig(db);
-      pass.value='';
-      info.textContent='Sign in once on this device. A vault code is not a password.';
-      try {
-        const s=await requireSession(db);
-        if(current===revision) {email.value=s.auth.currentUser.email || '';info.textContent='Signed in. User ID: '+s.auth.currentUser.uid;}
-      } catch (_) {}
-    }
-    dbInput.addEventListener('change',refresh);
-    document.getElementById('btn-close-sync')?.addEventListener('click',()=>{pass.value='';});
-    document.getElementById('modal-sync')?.addEventListener('click',e=>{if(e.target.id==='modal-sync')pass.value='';});
-    // Existing modal opener populates the database field synchronously.
-    document.addEventListener('click',e=>{if(e.target.closest('#btn-open-sync, #btn-sync, #sync-status-label, #sync-status-dot, [data-open-sync]')) queueMicrotask(refresh);});
-    const observer=new MutationObserver(()=>{if(!document.getElementById('modal-sync').classList.contains('hidden'))refresh();else pass.value='';});
-    observer.observe(document.getElementById('modal-sync'),{attributes:true,attributeFilter:['class']});
-    button.addEventListener('click',async()=>{
-      const db=databaseOrigin(dbInput.value), publicKey=key.value.trim(), address=email.value.trim(), password=pass.value;
-      if(!db || !publicKey || !address || !password){info.textContent='Enter the Firebase URL, public web API key, email and password.';return;}
-      button.disabled=true;pass.value='';
-      try {
-        const s=await session(db,publicKey);
-        const credential=await s.api.signInWithEmailAndPassword(s.auth,address,password);
-        localStorage.setItem(configKey(db),publicKey);
-        info.textContent='Signed in. User ID: '+credential.user.uid+' — the database owner must grant vault access.';
-      } catch (_) {info.textContent='Sign-in failed. Check your Firebase project, email and password.';}
-      finally {button.disabled=false;}
-    });
-    signout.addEventListener('click',async()=>{
-      try {const s=await session(databaseOrigin(dbInput.value),readConfig(databaseOrigin(dbInput.value)));await s.api.signOut(s.auth);}catch(_){}
-      email.value='';pass.value='';clearKeys();info.textContent='Signed out. Local recipes remain on this device.';
-    });
-  }
-  document.addEventListener('DOMContentLoaded',attach);
-  window.VaultSecurity={databaseOrigin,publicUrl,getKey,setKey,clearKeys,request,verifyVault,inertHtml,readBounded};
+  window.VaultSecurity={databaseOrigin,publicUrl,getKey,setKey,clearKeys,request,verifyVault,generateVaultCode,inertHtml,readBounded};
 })();

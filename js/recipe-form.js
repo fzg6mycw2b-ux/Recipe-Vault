@@ -321,7 +321,7 @@
         let res;
         try {
           res=await readWebResponse('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',Math.min(i===0?35000:20000,remaining),{
-            method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+            method:'POST',redirect:'error',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
             body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',thinkingConfig:{thinkingLevel:level}}})
           },'json',signal);
         }catch(e){
