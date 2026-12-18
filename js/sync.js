@@ -8,11 +8,7 @@
     }
 
     function normalizeDbUrl(raw) {
-      let url = String(raw || '').trim().replace(/\/+$/, '');
-      if (url && !/^https?:\/\//i.test(url)) {
-        url = 'https://' + url;
-      }
-      return url;
+      return VaultSecurity.databaseOrigin(raw);
     }
 
     function isCloudSyncEnabled() {
@@ -20,30 +16,23 @@
     }
 
     function initSyncConfig() {
-      let urlDb = '';
-      let urlVault = '';
+      let pendingVault = null;
       try {
         const params = new URLSearchParams(window.location.search);
-        urlDb = normalizeDbUrl(params.get('db') || '');
-        urlVault = sanitizeVaultId(params.get('vault') || '');
-        if (!urlVault && window.location.hash && window.location.hash.includes('vault=')) {
-          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-          urlVault = sanitizeVaultId(hashParams.get('vault') || '');
-        }
-        if (urlDb) localStorage.setItem(SYNC_DB_KEY, urlDb);
-        if (urlVault) localStorage.setItem(SYNC_VAULT_KEY, urlVault);
-        if (urlDb || urlVault) {
-          const cleanUrl = window.location.pathname;
-          window.history.replaceState({}, document.title, cleanUrl);
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const urlDb = normalizeDbUrl(hashParams.get('db') || params.get('db') || '');
+        const urlVault = sanitizeVaultId(hashParams.get('vault') || params.get('vault') || '');
+        if (urlVault) pendingVault = {dbUrl:urlDb, vaultId:urlVault};
+        if (params.has('db') || params.has('vault') || hashParams.has('vault') || hashParams.has('db')) {
+          window.history.replaceState({}, document.title, window.location.pathname);
         }
       } catch (e) {}
-
       try {
         const savedDb = normalizeDbUrl(localStorage.getItem(SYNC_DB_KEY) || '');
         const savedVault = sanitizeVaultId(localStorage.getItem(SYNC_VAULT_KEY) || '');
         const savedShopSync = localStorage.getItem(SYNC_SHOPPING_KEY);
-        state.sync.dbUrl = urlDb || savedDb || normalizeDbUrl(DEFAULT_SYNC_DB_URL);
-        state.sync.vaultId = urlVault || savedVault || '';
+        state.sync.dbUrl = savedDb || normalizeDbUrl(DEFAULT_SYNC_DB_URL);
+        state.sync.vaultId = savedVault || '';
         state.sync.syncShopping = savedShopSync === null ? true : savedShopSync === 'true';
       } catch (e) {
         state.sync.dbUrl = normalizeDbUrl(DEFAULT_SYNC_DB_URL);
@@ -52,6 +41,8 @@
 
       state.sync.status = isCloudSyncEnabled() ? 'syncing' : 'local';
       updateSyncStatusUi();
+      if (pendingVault && !pendingVault.dbUrl) pendingVault.dbUrl = state.sync.dbUrl;
+      return pendingVault;
     }
 
     function updateSyncStatusUi() {
@@ -73,16 +64,16 @@
         if (disconnectBtn) disconnectBtn.classList.remove('hidden');
         if (state.sync.status === 'syncing') {
           dot.classList.add('bg-amber-500', 'animate-pulse');
-          label.textContent = state.sync.vaultId;
-          if (modalText) modalText.textContent = `Syncing "${state.sync.vaultId}"...`;
+          label.textContent = 'Cloud Sync';
+          if (modalText) modalText.textContent = 'Syncing…';
         } else if (state.sync.status === 'error') {
           dot.classList.add('bg-red-500');
-          label.textContent = state.sync.vaultId;
+          label.textContent = 'Cloud Sync';
           if (modalText) modalText.textContent = `Sync error (${state.sync.error || 'check URL/rules'})`;
         } else {
           dot.classList.add('bg-emerald-500');
-          label.textContent = state.sync.vaultId;
-          if (modalText) modalText.textContent = `Synced to "${state.sync.vaultId}"`;
+          label.textContent = 'Cloud Sync';
+          if (modalText) modalText.textContent = 'Synced to private vault';
         }
         if (modalTime) {
           modalTime.textContent = state.sync.lastSyncedAt
@@ -102,7 +93,7 @@
       try {
         state.sync.status = 'syncing';
         updateSyncStatusUi();
-        const res = await fetch(getVaultEndpoint(`recipes/${encodeURIComponent(recipe.id)}`), {
+        const res = await VaultSecurity.request(getVaultEndpoint(`recipes/${encodeURIComponent(recipe.id)}`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(recipe)
@@ -126,7 +117,7 @@
       try {
         state.sync.status = 'syncing';
         updateSyncStatusUi();
-        const res = await fetch(getVaultEndpoint(`recipes/${encodeURIComponent(recipeId)}`), {
+        const res = await VaultSecurity.request(getVaultEndpoint(`recipes/${encodeURIComponent(recipeId)}`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(tombstone)
@@ -145,7 +136,7 @@
     async function pushShoppingToCloud() {
       if (!isCloudSyncEnabled() || !state.sync.syncShopping) return;
       try {
-        const res = await fetch(getVaultEndpoint('shopping'), {
+        const res = await VaultSecurity.request(getVaultEndpoint('shopping'), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ items: state.shopping, updatedAt: Date.now() })
@@ -164,8 +155,9 @@
           payload[r.id] = { ...r, updatedAt: r.updatedAt || Date.now() };
         }
       });
-      const res = await fetch(getVaultEndpoint('recipes'), {
-        method: 'PUT',
+      if (!Object.keys(payload).length) return true;
+      const res = await VaultSecurity.request(getVaultEndpoint('recipes'), {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
@@ -188,11 +180,11 @@
           state.sync.error = '';
           state.sync.isSyncing = false;
           updateSyncStatusUi();
-          if (!silent) showToast(`Uploaded ${state.recipes.length} recipes to "${state.sync.vaultId}"!`);
+          if (!silent) showToast(`Uploaded ${state.recipes.length} recipes to your vault!`);
           return;
         }
 
-        const res = await fetch(getVaultEndpoint('recipes'));
+        const res = await VaultSecurity.request(getVaultEndpoint('recipes'));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const remoteMap = await res.json();
 
@@ -200,9 +192,9 @@
           if (seedIfEmpty && state.recipes.length > 0) {
             await pushAllRecipesToCloud(state.recipes);
             if (state.sync.syncShopping) await pushShoppingToCloud();
-            if (!silent) showToast(`Vault "${state.sync.vaultId}" initialized with your recipes!`);
+            if (!silent) showToast(`Vault initialized with your recipes!`);
           } else if (!silent) {
-            showToast(`Connected to empty vault "${state.sync.vaultId}".`);
+            showToast(`Connected to empty vault.`);
           }
         } else {
           const localOnlySamples = state.recipes.length > 0 && state.recipes.every(r => r.isSample);
@@ -246,7 +238,7 @@
 
           if (state.sync.syncShopping) {
             try {
-              const sRes = await fetch(getVaultEndpoint('shopping'));
+              const sRes = await VaultSecurity.request(getVaultEndpoint('shopping'));
               if (sRes.ok) {
                 const sData = await sRes.json();
                 if (sData && Array.isArray(sData.items)) {
@@ -264,7 +256,7 @@
             if (stillExists) renderDetail();
             else backToLibrary();
           }
-          if (!silent) showToast(`Synced "${state.sync.vaultId}"!`);
+          if (!silent) showToast(`Synced your vault!`);
         }
 
         state.sync.status = 'synced';

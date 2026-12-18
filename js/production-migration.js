@@ -39,10 +39,7 @@ function readLocalJson(key){
 }
 async function migrateProductionLibrary() {
   try {
-    if(!localStorage.getItem(GEMINI_KEY_STORAGE)){
-      const key=localStorage.getItem('recipe_vault_v1_gemini_key');
-      if(key)localStorage.setItem(GEMINI_KEY_STORAGE,key);
-    }
+    // Legacy AI credentials are handled only in memory by security.js.
     // Do not combine separate cloud vaults or automatically attach the new app to an old vault.
     if(state.sync.vaultId)return;
     if(await idbGet(PRODUCTION_MIGRATION_KEY))return;

@@ -201,7 +201,7 @@
 
     function updateAiScanStatusUi() {
       let hasKey = false;
-      try { hasKey = !!(localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+      try { hasKey = !!(VaultSecurity.getKey(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
       const label = document.getElementById('ai-scan-status-label');
       const toggleBtn = document.getElementById('btn-toggle-gemini-key');
       if (label) {
@@ -321,7 +321,7 @@
         let res;
         try {
           res=await readWebResponse('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',Math.min(i===0?35000:20000,remaining),{
-            method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+            method:'POST',redirect:'error',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
             body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',thinkingConfig:{thinkingLevel:level}}})
           },'json',signal);
         }catch(e){
@@ -370,7 +370,7 @@
       barEl.style.width = '15%';
 
       let geminiKey = '';
-      try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+      try { geminiKey = (VaultSecurity.getKey(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
 
       let aiErrorNote = '';
       // 1. If user saved a Google AI Studio key, use Gemini Vision for near-100% accuracy on glossy/2-sided cards

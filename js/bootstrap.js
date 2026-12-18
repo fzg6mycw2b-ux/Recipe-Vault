@@ -1,6 +1,6 @@
     // ---------- EVENT BINDINGS ----------
     document.addEventListener('DOMContentLoaded', async () => {
-      initSyncConfig();
+      const pendingVault = initSyncConfig();
       const migrationNotice=await migrateProductionLibrary();
       await loadState();
       renderLibrary();
@@ -91,7 +91,7 @@
           return;
         }
         let geminiKey = '';
-        try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+        try { geminiKey = (VaultSecurity.getKey(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
         if (!geminiKey) {
           showWebApiSettings(false,true);
           showToast('Set up your API key to auto-crop the dish photo.');
@@ -130,7 +130,7 @@
           return;
         }
         let geminiKey = '';
-        try { geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+        try { geminiKey = (VaultSecurity.getKey(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
         if (geminiKey) {
           const btn = document.getElementById('btn-reparse-ocr');
           const orig = btn.textContent;
@@ -336,10 +336,7 @@
       });
       document.getElementById('btn-close-sync').addEventListener('click', () => document.getElementById('modal-sync').classList.add('hidden'));
       document.getElementById('btn-gen-vault').addEventListener('click', () => {
-        const adj = ['sunny', 'warm', 'garlic', 'sage', 'honey', 'golden', 'cozy', 'amber'];
-        const noun = ['kitchen', 'pantry', 'skillet', 'table', 'hearth', 'oven', 'bistro'];
-        const num = Math.floor(100 + Math.random() * 900);
-        const code = `${adj[Math.floor(Math.random() * adj.length)]}-${noun[Math.floor(Math.random() * noun.length)]}-${num}`;
+        const code = VaultSecurity.generateVaultCode();
         document.getElementById('sync-vault-id').value = code;
       });
       document.getElementById('btn-sync-connect').addEventListener('click', async () => {
@@ -350,6 +347,11 @@
         if (!dbUrl || !vaultId) {
           showToast('Please enter both a Firebase Database URL and a Vault Code.');
           return;
+        }
+        try { await VaultSecurity.verifyVault(dbUrl, vaultId, 'vaults-v2'); }
+        catch (_) { showToast('Cannot access this vault. Check the Firebase URL, vault code and database rules.'); return; }
+        if (state.sync.dbUrl && state.sync.dbUrl !== dbUrl && state.sync.vaultId === vaultId) {
+          showToast('Disconnect the existing vault before changing its database. Export a backup first.'); return;
         }
         const vaultChanged = vaultId !== state.sync.vaultId;
         state.sync.dbUrl = dbUrl;
@@ -399,13 +401,19 @@
         if (dbUrl && dbUrl !== normalizeDbUrl(DEFAULT_SYNC_DB_URL)) {
           params.set('db', dbUrl);
         }
-        const shareUrl = `${base}?${params.toString()}`;
+        const shareUrl = `${base}#${params.toString()}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(shareUrl).then(() => showToast('Share link copied!')).catch(() => fallbackCopy(shareUrl));
+          navigator.clipboard.writeText(shareUrl).then(() => showToast('Private share link copied!')).catch(() => fallbackCopy(shareUrl));
         } else {
           fallbackCopy(shareUrl);
         }
       });
+      if (pendingVault) {
+        document.getElementById('btn-open-sync').click();
+        document.getElementById('sync-db-url').value = pendingVault.dbUrl;
+        document.getElementById('sync-vault-id').value = pendingVault.vaultId;
+        document.getElementById('sync-seed-empty').checked = false;
+      }
       document.getElementById('btn-sync-disconnect').addEventListener('click', async () => {
         const currentRecipes = state.recipes;
         const currentShopping = state.shopping;

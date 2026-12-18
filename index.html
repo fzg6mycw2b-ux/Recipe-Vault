@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -14,8 +15,8 @@
   <title>Recipe Vault — Personal Recipe Library</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=209-release" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=210-shared-vault-security" />
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-orange-200 selection:text-orange-950">
 
@@ -338,8 +339,8 @@
             </div>
             <div id="gemini-key-box" class="hidden rounded-xl border border-orange-200 bg-orange-50/70 p-3 space-y-2">
               <label for="field-gemini-key" class="block text-xs font-semibold text-stone-700">Gemini API key</label>
-              <p id="web-key-help" class="text-xs text-stone-600">Use your existing <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-orange-700 underline">Google AI Studio key</a>. It is stored on this device.</p>
-              <input id="field-gemini-key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter your API key" class="w-full px-3 py-2 rounded-lg border border-stone-200 bg-white text-sm"/>
+              <p id="web-key-help" class="text-xs text-stone-600">Use your existing <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-orange-700 underline">Google AI Studio key</a>. It is kept only for this session.</p>
+              <input id="field-gemini-key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter API key for this session" class="w-full px-3 py-2 rounded-lg border border-stone-200 bg-white text-sm"/>
               <label class="flex items-start gap-2 text-xs text-stone-700"><input id="confirm-free-key" type="checkbox" class="mt-0.5"> <span>My API project is on the free tier with billing disabled. Automatically use this key for website imports.</span></label>
               <button id="btn-save-gemini-key" type="button" class="w-full px-3 py-2 rounded-lg text-sm font-semibold bg-orange-700 text-white">Save API settings</button>
               <p class="text-[11px] text-stone-500">No new account or paid service is required. The app cannot check your project's billing status.</p>
@@ -572,7 +573,7 @@
         </div>
 
         <p class="text-xs text-stone-600 leading-relaxed">
-          Use the same <strong>Vault Code</strong> on multiple devices to share a live library (e.g. with your partner). Give someone else a <strong>different Vault Code</strong> (or leave Sync off) for a completely independent library.
+          Use the same private Vault Code and Firebase URL on both devices. Keep the code secret; anyone who knows it can access your vault under the shared-code rules.
         </p>
 
         <div>
@@ -583,7 +584,7 @@
         <div>
           <label for="sync-vault-id" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">Vault Code</label>
           <div class="flex gap-2">
-            <input id="sync-vault-id" type="text" placeholder="e.g. our-kitchen or moms-recipes" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600" />
+            <input id="sync-vault-id" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your private vault code" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600" />
             <button id="btn-gen-vault" type="button" title="Generate random Vault Code" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap">
               Random
             </button>
@@ -625,15 +626,7 @@
         </button>
 
         <details class="rounded-xl border border-stone-200 bg-stone-50/70 p-3 text-xs text-stone-600">
-          <summary class="font-semibold text-stone-800 cursor-pointer">2-Minute Free Firebase Setup Guide</summary>
-          <ol class="list-decimal list-inside space-y-1.5 mt-2 leading-relaxed">
-            <li>Go to <strong>console.firebase.google.com</strong> and create a free project.</li>
-            <li>Open <strong>Build &rarr; Realtime Database</strong> and click <strong>Create Database</strong>.</li>
-            <li>Use a separate test database. Configure restrictive access rules for your own vault under <code>/vaults-v2/$vaultId</code>; never enable public production access.</li>
-            <li>Copy the database URL (looks like <code>https://...-rtdb.firebaseio.com</code>) and paste it above.</li>
-            <li>Enter a Vault Code (e.g. <code>our-kitchen</code>), click <strong>Save &amp; Sync</strong>, then use <strong>Copy Share Link</strong> to send it to your partner—or use a different code like <code>moms-kitchen</code> for an independent library!</li>
-          </ol>
-        </details>
+          <summary class="font-semibold text-stone-800 cursor-pointer">Secure Firebase setup</summary><p class="mt-2">Use your existing Firebase database and private vault code. Database rules must deny access to other vaults and parent paths. Keep the code and share link private, and use a long random code. Do not change the code without updating the Firebase rules.</p></details>
       </div>
     </div>
   </div>
@@ -681,25 +674,26 @@
   <!-- TOAST -->
   <div id="toast" class="no-print hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-stone-900 text-white text-sm font-medium shadow-lg"></div>
 
-  <script defer src="./js/touch-gestures.js?v=209-release"></script>
-  <script defer src="./js/state.js?v=209-release"></script>
-  <script defer src="./js/storage.js?v=209-release"></script>
-  <script defer src="./js/sync.js?v=209-release"></script>
-  <script defer src="./js/scaling.js?v=209-release"></script>
-  <script defer src="./js/ocr-text.js?v=209-release"></script>
-  <script defer src="./js/recipe-card-text.js?v=209-release"></script>
-  <script defer src="./js/web-import.js?v=209-release"></script>
-  <script defer src="./js/photo-scan-helpers.js?v=209-release"></script>
-  <script defer src="./js/library.js?v=209-release"></script>
-  <script defer src="./js/cooking.js?v=209-release"></script>
-  <script defer src="./js/recipe-form.js?v=209-release"></script>
-  <script defer src="./js/recipe-actions.js?v=209-release"></script>
-  <script defer src="./js/shopping.js?v=209-release"></script>
-  <script defer src="./js/timer.js?v=209-release"></script>
-  <script defer src="./js/backup.js?v=209-release"></script>
-  <script defer src="./js/utils.js?v=209-release"></script>
-  <script defer src="./js/production-migration.js?v=209-release"></script>
-  <script defer src="./js/bootstrap.js?v=209-release"></script>
+  <script defer src="./security.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/touch-gestures.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/state.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/storage.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/sync.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/scaling.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/ocr-text.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/recipe-card-text.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/web-import.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/photo-scan-helpers.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/library.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/cooking.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/recipe-form.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/recipe-actions.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/shopping.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/timer.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/backup.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/utils.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/production-migration.js?v=210-shared-vault-security"></script>
+  <script defer src="./js/bootstrap.js?v=210-shared-vault-security"></script>
   
 </body>
 </html>
